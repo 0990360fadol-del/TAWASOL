@@ -1,0 +1,607 @@
+/* =====================================
+   TAWASOL | تواصل
+   Main Design System
+   Version 1.0
+===================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --primary: #1769e0;
+    --primary-dark: #104eae;
+    --primary-light: #eaf2ff;
+    --secondary: #16a6d8;
+    --background: #f3f6fb;
+    --surface: #ffffff;
+    --text: #17243a;
+    --muted: #8290a5;
+    --border: #e7edf5;
+    --success: #18a76b;
+    --danger: #e5484d;
+    --radius: 16px;
+    --shadow: 0 4px 20px rgba(25, 55, 100, 0.07);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Cairo', Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    direction: rtl;
+    min-height: 100vh;
+    line-height: 1.7;
+}
+
+button,
+input,
+textarea {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* HEADER */
+
+.top-header {
+    background: var(--surface);
+    height: 65px;
+    padding: 0 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--primary);
+    font-size: 25px;
+    font-weight: 900;
+}
+
+.logo-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #1769e0, #16a6d8);
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 22px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--background);
+    color: var(--text);
+    font-size: 19px;
+    display: grid;
+    place-items: center;
+}
+
+/* MAIN LAYOUT */
+
+.main-layout {
+    max-width: 1250px;
+    margin: 25px auto;
+    padding: 0 15px;
+    display: grid;
+    grid-template-columns: 250px minmax(0, 650px) 250px;
+    gap: 22px;
+    align-items: start;
+}
+
+.sidebar,
+.right-sidebar {
+    position: sticky;
+    top: 85px;
+}
+
+.card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 17px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+}
+
+/* SIDEBAR */
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 5px;
+    font-weight: 700;
+    color: var(--text);
+    transition: .2s;
+}
+
+.sidebar-item:hover,
+.sidebar-item.active {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.sidebar-icon {
+    font-size: 22px;
+}
+
+/* STORIES */
+
+.section-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.stories-container {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+}
+
+.stories-container::-webkit-scrollbar {
+    display: none;
+}
+
+.story {
+    flex: 0 0 105px;
+    height: 155px;
+    border-radius: 15px;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(160deg, #1769e0, #16a6d8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.story img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.story-name {
+    position: absolute;
+    bottom: 8px;
+    right: 7px;
+    left: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    text-shadow: 0 1px 5px #000;
+}
+
+.story-avatar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid var(--primary);
+    background: white;
+    object-fit: cover;
+}
+
+.add-story {
+    font-size: 32px;
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+/* COMPOSER */
+
+.composer {
+    background: var(--surface);
+    padding: 18px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin: 16px 0;
+}
+
+.composer-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.avatar {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.composer-input {
+    flex: 1;
+    background: var(--background);
+    border-radius: 25px;
+    padding: 12px 18px;
+    color: var(--muted);
+    border: none;
+    text-align: right;
+    outline: none;
+    font-size: 14px;
+}
+
+.composer-actions {
+    display: flex;
+    justify-content: space-around;
+    border-top: 1px solid var(--border);
+    margin-top: 15px;
+    padding-top: 12px;
+}
+
+.composer-action {
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* POSTS */
+
+.post {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 17px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.post-header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 16px;
+}
+
+.post-user {
+    flex: 1;
+}
+
+.post-user h4 {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.post-time {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.post-content {
+    padding: 0 16px 15px;
+    font-size: 14px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.post-image {
+    width: 100%;
+    max-height: 500px;
+    object-fit: cover;
+    display: block;
+}
+
+.post-stats {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    color: var(--muted);
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.post-actions {
+    display: flex;
+    padding: 7px;
+}
+
+.post-action {
+    flex: 1;
+    padding: 10px 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 10px;
+}
+
+.post-action:hover {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+/* BUTTONS */
+
+.btn {
+    padding: 11px 20px;
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+}
+
+.btn-outline {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+}
+
+/* FORMS */
+
+.form-container {
+    width: 100%;
+    max-width: 430px;
+    margin: 45px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+}
+
+.form-title {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 900;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 7px;
+    font-size: 14px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    outline: none;
+    font-size: 14px;
+    background: white;
+}
+
+.form-control:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+/* PROFILE */
+
+.profile-cover {
+    width: 100%;
+    height: 220px;
+    background: linear-gradient(135deg, #1769e0, #16a6d8);
+    border-radius: var(--radius);
+    position: relative;
+}
+
+.profile-info {
+    background: white;
+    padding: 65px 20px 20px;
+    border-radius: var(--radius);
+    text-align: center;
+    margin-bottom: 18px;
+    position: relative;
+}
+
+.profile-avatar {
+    position: absolute;
+    top: -55px;
+    right: 50%;
+    transform: translateX(50%);
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 5px solid white;
+    background: var(--primary-light);
+    object-fit: cover;
+}
+
+/* NOTIFICATIONS */
+
+.notification-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    border-bottom: 1px solid var(--border);
+}
+
+.notification-item.unread {
+    background: var(--primary-light);
+}
+
+.notification-text {
+    font-size: 13px;
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    height: 65px;
+    background: white;
+    border-top: 1px solid var(--border);
+    justify-content: space-around;
+    align-items: center;
+    z-index: 200;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.bottom-nav a.active {
+    color: var(--primary);
+    font-weight: 800;
+}
+
+.bottom-nav .nav-icon {
+    font-size: 21px;
+}
+
+/* EMPTY STATES */
+
+.empty-state {
+    text-align: center;
+    padding: 35px 15px;
+    color: var(--muted);
+}
+
+.empty-state .empty-icon {
+    font-size: 45px;
+    margin-bottom: 10px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+    .main-layout {
+        grid-template-columns: 210px minmax(0, 650px);
+        justify-content: center;
+    }
+
+    .right-sidebar {
+        display: none;
+    }
+}
+
+@media (max-width: 700px) {
+    body {
+        padding-bottom: 75px;
+    }
+
+    .top-header {
+        height: 58px;
+        padding: 0 13px;
+    }
+
+    .logo {
+        font-size: 22px;
+    }
+
+    .main-layout {
+        display: block;
+        margin: 12px auto;
+        padding: 0 9px;
+    }
+
+    .sidebar,
+    .right-sidebar {
+        display: none;
+    }
+
+    .bottom-nav {
+        display: flex;
+    }
+
+    .card,
+    .composer,
+    .post {
+        border-radius: 13px;
+    }
+
+    .story {
+        flex-basis: 90px;
+        height: 135px;
+    }
+
+    .profile-cover {
+        height: 155px;
+    }
+
+    .post-image {
+        max-height: 400px;
+    }
+}
+
+/* ACCESSIBILITY */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--secondary);
+    outline-offset: 3px;
+}
+
+[hidden] {
+    display: none !important;
+}
