@@ -221,6 +221,137 @@
             text-decoration: none;
         }
 
+        /* SEARCH WINDOW */
+
+        .search-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(10, 20, 40, .55);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 65px 14px 20px;
+            overflow-y: auto;
+        }
+
+        .search-box {
+            width: 100%;
+            max-width: 520px;
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 40px #0003;
+        }
+
+        .search-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .search-heading h3 {
+            margin: 0;
+            color: #172b4d;
+        }
+
+        .search-close {
+            border: 0;
+            background: #f0f2f5;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid #dce3ec;
+            border-radius: 10px;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #1769e0;
+        }
+
+        .search-submit {
+            border: 0;
+            background: #1769e0;
+            color: #fff;
+            border-radius: 10px;
+            padding: 0 17px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .search-status {
+            font-size: 13px;
+            color: #8290a5;
+            padding: 15px 4px;
+            text-align: center;
+        }
+
+        .search-results {
+            margin-top: 12px;
+        }
+
+        .search-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 5px;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .search-user-avatar {
+            width: 45px;
+            height: 45px;
+            min-width: 45px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #e8f0ff;
+            color: #1769e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .search-user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .search-user-info {
+            min-width: 0;
+        }
+
+        .search-user-info strong {
+            display: block;
+            color: #172b4d;
+            font-size: 14px;
+        }
+
+        .search-user-info span {
+            display: block;
+            color: #8290a5;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
         @media(max-width: 600px) {
             .composer {
                 padding: 13px;
@@ -232,6 +363,10 @@
 
             .publish-button {
                 flex: 1;
+            }
+
+            .search-box {
+                padding: 15px;
             }
         }
     </style>
@@ -248,15 +383,68 @@
         </a>
 
         <div class="header-actions">
-            <button class="icon-btn" aria-label="البحث">🔍</button>
+
+            <button
+                class="icon-btn"
+                id="searchOpenButton"
+                type="button"
+                aria-label="البحث عن المستخدمين"
+            >🔍</button>
+
             <button class="icon-btn" aria-label="الإشعارات">🔔</button>
 
             <a href="pages/profile.html" class="icon-btn account-link" aria-label="حسابي">
                 👤
             </a>
+
         </div>
 
     </header>
+
+    <!-- SEARCH WINDOW -->
+    <div class="search-overlay" id="searchOverlay" hidden>
+
+        <div class="search-box">
+
+            <div class="search-heading">
+                <h3>🔍 البحث عن المستخدمين</h3>
+
+                <button
+                    type="button"
+                    class="search-close"
+                    id="searchCloseButton"
+                    aria-label="إغلاق"
+                >×</button>
+            </div>
+
+            <form id="userSearchForm" class="search-form">
+
+                <input
+                    type="search"
+                    id="userSearchInput"
+                    class="search-input"
+                    placeholder="ابحث بالاسم أو اسم المستخدم..."
+                    minlength="2"
+                    maxlength="40"
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit" class="search-submit">
+                    بحث
+                </button>
+
+            </form>
+
+            <div id="searchStatus" class="search-status">
+                اكتب اسم المستخدم أو الاسم للبحث.
+            </div>
+
+            <div id="searchResults" class="search-results"></div>
+
+        </div>
+
+    </div>
 
     <!-- MAIN LAYOUT -->
     <main class="main-layout">
@@ -320,7 +508,6 @@
         <!-- CENTER FEED -->
         <section class="feed">
 
-            <!-- STORIES -->
             <div class="card">
 
                 <h3 class="section-title">القصص</h3>
@@ -336,9 +523,7 @@
 
                 <div class="composer-top">
 
-                    <div class="composer-avatar" id="composerAvatar">
-                        ت
-                    </div>
+                    <div class="composer-avatar" id="composerAvatar">ت</div>
 
                     <textarea
                         id="postText"
@@ -448,6 +633,7 @@
     </nav>
 
     <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/users.js"></script>
 
 </body>
-</html>
+    </html> 
