@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1769e0">
+
+    <title>ملفي الشخصي | تواصل</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        body {
+            background: #f0f2f5;
+        }
+
+        .profile-page {
+            max-width: 850px;
+            margin: 25px auto;
+            padding: 15px;
+        }
+
+        .profile-cover {
+            height: 220px;
+            border-radius: 15px 15px 0 0;
+            background: linear-gradient(135deg, #1769e0, #16a6d8);
+            position: relative;
+        }
+
+        .profile-info {
+            background: white;
+            padding: 70px 20px 25px;
+            text-align: center;
+            border-radius: 0 0 15px 15px;
+            position: relative;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .profile-avatar {
+            width: 115px;
+            height: 115px;
+            border-radius: 50%;
+            border: 5px solid white;
+            background: #e7efff;
+            position: absolute;
+            top: -60px;
+            right: 50%;
+            transform: translateX(50%);
+            object-fit: cover;
+        }
+
+        .profile-name {
+            font-size: 24px;
+            margin: 5px 0;
+            color: #172b4d;
+        }
+
+        .profile-username {
+            color: #777;
+            margin-bottom: 10px;
+            direction: ltr;
+        }
+
+        .profile-bio {
+            color: #555;
+            margin: 12px 0;
+            line-height: 1.8;
+        }
+
+        .profile-form {
+            background: white;
+            margin-top: 20px;
+            padding: 22px;
+            border-radius: 15px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .profile-form h3 {
+            margin-top: 0;
+            color: #1769e0;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-group input:disabled {
+            background: #f1f1f1;
+        }
+
+        .profile-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .profile-buttons button {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        .save-button {
+            background: #1769e0;
+            color: white;
+        }
+
+        .logout-button {
+            background: #ffe9e9;
+            color: #d62828;
+        }
+
+        .profile-message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .profile-message.success {
+            display: block;
+            background: #e5f8ed;
+            color: #168044;
+        }
+
+        .profile-message.error {
+            display: block;
+            background: #ffe8e8;
+            color: #c62828;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+        }
+
+        @media(max-width: 700px) {
+            .profile-cover {
+                height: 155px;
+            }
+
+            .profile-page {
+                margin: 10px auto;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="profile-page">
+
+        <div id="loadingMessage" class="loading">
+            جارٍ تحميل الملف الشخصي...
+        </div>
+
+        <section id="profileContent" hidden>
+
+            <div class="profile-cover"></div>
+
+            <div class="profile-info">
+
+                <img
+                    id="profileAvatar"
+                    class="profile-avatar"
+                    src=""
+                    alt="الصورة الشخصية"
+                >
+
+                <h1 id="displayName" class="profile-name">
+                    المستخدم
+                </h1>
+
+                <div id="displayUsername" class="profile-username">
+                    @username
+                </div>
+
+                <p id="displayBio" class="profile-bio">
+                    لا توجد نبذة تعريفية حتى الآن.
+                </p>
+
+                <p id="displayEmail" style="color:#888;font-size:14px"></p>
+
+            </div>
+
+            <form id="profileForm" class="profile-form">
+
+                <h3>✏️ تعديل الملف الشخصي</h3>
+
+                <div class="form-group">
+                    <label for="fullName">الاسم الكامل</label>
+                    <input
+                        type="text"
+                        id="fullName"
+                        maxlength="60"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="username">اسم المستخدم</label>
+                    <input
+                        type="text"
+                        id="username"
+                        disabled
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="photoURL">رابط الصورة الشخصية</label>
+                    <input
+                        type="url"
+                        id="photoURL"
+                        placeholder="https://example.com/photo.jpg"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="bio">نبذة تعريفية</label>
+                    <textarea
+                        id="bio"
+                        maxlength="250"
+                        placeholder="اكتب نبذة قصيرة عن نفسك..."
+                    ></textarea>
+                </div>
+
+                <div class="profile-buttons">
+
+                    <button
+                        type="submit"
+                        id="saveButton"
+                        class="save-button"
+                    >
+                        حفظ التعديلات
+                    </button>
+
+                    <button
+                        type="button"
+                        id="logoutButton"
+                        class="logout-button"
+                    >
+                        تسجيل الخروج
+                    </button>
+
+                </div>
+
+                <div
+                    id="profileMessage"
+                    class="profile-message"
+                ></div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <script type="module" src="../js/profile.js"></script>
+
+</body>
+</html>
