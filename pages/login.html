@@ -1,1 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1769e0">
 
+<title>تسجيل الدخول | تواصل</title>
+
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/auth.css">
+</head>
+
+<body>
+
+<div class="auth-page">
+<div class="auth-wrapper">
+
+<div class="auth-brand">
+    <a href="../index.html" class="logo">
+        <span class="logo-icon">ت</span>
+        <span>تواصل</span>
+    </a>
+    <p>العالم يجمعنا 🌍</p>
+</div>
+
+<div class="auth-card">
+
+<h1 class="auth-title">مرحباً بعودتك</h1>
+
+<p class="auth-subtitle">
+سجل دخولك لمتابعة أصدقائك
+</p>
+
+<div id="authMessage" class="auth-message"></div>
+
+<form id="loginForm" class="auth-form">
+
+<div class="form-group">
+<label for="email">البريد الإلكتروني</label>
+<input
+type="email"
+id="email"
+class="form-control"
+placeholder="example@email.com"
+autocomplete="email"
+required>
+</div>
+
+<div class="form-group">
+<label for="password">كلمة المرور</label>
+<input
+type="password"
+id="password"
+class="form-control"
+placeholder="أدخل كلمة المرور"
+autocomplete="current-password"
+required>
+</div>
+
+<button
+type="submit"
+id="loginButton"
+class="btn btn-primary auth-submit">
+تسجيل الدخول
+</button>
+
+</form>
+
+<div class="auth-footer">
+ليس لديك حساب؟
+<a href="register.html">أنشئ حساباً جديداً</a>
+</div>
+
+</div>
+
+<a href="../index.html" class="auth-back">
+العودة إلى الصفحة الرئيسية
+</a>
+
+</div>
+</div>
+
+<script type="module" src="../js/auth.js"></script>
+
+</body>
+</html>
