@@ -1,288 +1,453 @@
-<!DOCTYPE html><html lang="ar" dir="rtl">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#1769e0">
-<meta name="description" content="تواصل، العالم يجمعنا. شبكة اجتماعية تجمع الأصدقاء حول العالم.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1769e0">
+    <meta name="description" content="تواصل، العالم يجمعنا. شبكة اجتماعية تجمع الأصدقاء حول العالم.">
 
-<title>تواصل | العالم يجمعنا</title>
+    <title>تواصل | العالم يجمعنا</title>
 
-<link rel="stylesheet" href="css/style.css">
-<link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-</head><body><!-- HEADER --><header class="top-header"><a href="index.html" class="logo">
-    <span class="logo-icon">ت</span>
-    <span>تواصل</span>
-</a>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
 
-<div class="header-actions">
-    <button class="icon-btn" aria-label="البحث">🔍</button>
-    <button class="icon-btn" aria-label="الإشعارات">🔔</button>
-    <button class="icon-btn" aria-label="الحساب">👤</button>
-</div>
+        .composer {
+            background: #fff;
+            padding: 18px;
+            border-radius: 14px;
+            margin: 18px 0;
+            box-shadow: 0 2px 8px #0000000b;
+        }
 
-</header><!-- MAIN LAYOUT --><main class="main-layout"><!-- LEFT SIDEBAR -->
-<aside class="sidebar">
+        .composer-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
 
-    <div class="card">
+        .composer-avatar,
+        .post-avatar {
+            width: 45px;
+            height: 45px;
+            min-width: 45px;
+            border-radius: 50%;
+            background: #e8f0ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #1769e0;
+            font-weight: bold;
+        }
 
-        <div class="sidebar-item active">
-            <span class="sidebar-icon">🏠</span>
+        .composer-avatar img,
+        .post-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .composer-input {
+            width: 100%;
+            min-height: 95px;
+            padding: 13px;
+            border: 1px solid #e4e8ef;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 15px;
+            resize: vertical;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .composer-input:focus {
+            border-color: #1769e0;
+        }
+
+        .composer-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 13px;
+            flex-wrap: wrap;
+        }
+
+        .character-count {
+            color: #8290a5;
+            font-size: 12px;
+        }
+
+        .publish-button {
+            border: none;
+            background: #1769e0;
+            color: white;
+            padding: 11px 25px;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .publish-button:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .feed-message {
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 9px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .feed-message.success {
+            display: block;
+            color: #168044;
+            background: #e5f8ed;
+        }
+
+        .feed-message.error {
+            display: block;
+            color: #c62828;
+            background: #ffe8e8;
+        }
+
+        .feed-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 20px 0 12px;
+        }
+
+        .feed-heading h3 {
+            margin: 0;
+        }
+
+        .live-badge {
+            font-size: 11px;
+            color: #168044;
+            background: #e5f8ed;
+            padding: 5px 9px;
+            border-radius: 20px;
+        }
+
+        .post {
+            background: #fff;
+            padding: 17px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px #0000000b;
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .post-user {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .post-user h4 {
+            margin: 0 0 5px;
+            font-size: 15px;
+            color: #172b4d;
+        }
+
+        .post-time {
+            color: #8290a5;
+            font-size: 12px;
+        }
+
+        .post-content {
+            padding: 15px 2px;
+            line-height: 1.9;
+            font-size: 15px;
+            color: #263448;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .post-owner-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .delete-post-button {
+            border: none;
+            background: #fff0f0;
+            color: #c62828;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .delete-post-button:disabled {
+            opacity: .5;
+        }
+
+        .feed-empty,
+        .feed-loading {
+            background: #fff;
+            padding: 30px 15px;
+            text-align: center;
+            border-radius: 13px;
+            color: #8290a5;
+            line-height: 1.9;
+        }
+
+        .stories-placeholder {
+            color: #8290a5;
+            font-size: 13px;
+            padding: 12px 0;
+        }
+
+        .account-link {
+            text-decoration: none;
+        }
+
+        @media(max-width: 600px) {
+            .composer {
+                padding: 13px;
+            }
+
+            .post {
+                padding: 14px;
+            }
+
+            .publish-button {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="top-header">
+
+        <a href="index.html" class="logo">
+            <span class="logo-icon">ت</span>
+            <span>تواصل</span>
+        </a>
+
+        <div class="header-actions">
+            <button class="icon-btn" aria-label="البحث">🔍</button>
+            <button class="icon-btn" aria-label="الإشعارات">🔔</button>
+
+            <a href="pages/profile.html" class="icon-btn account-link" aria-label="حسابي">
+                👤
+            </a>
+        </div>
+
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <main class="main-layout">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="card">
+
+                <div class="sidebar-item active">
+                    <span class="sidebar-icon">🏠</span>
+                    الرئيسية
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">👥</span>
+                    الأصدقاء
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">💬</span>
+                    الرسائل
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">🔔</span>
+                    الإشعارات
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">🎬</span>
+                    الفيديو
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">👥</span>
+                    المجموعات
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">⚙️</span>
+                    الإعدادات
+                </div>
+
+            </div>
+
+            <div class="card">
+                <h3 class="section-title">عن تواصل</h3>
+
+                <p style="font-size:13px;color:#8290a5">
+                    تواصل، مساحة تجمع الناس والأفكار من كل أنحاء العالم.
+                </p>
+
+                <p style="font-size:12px;color:#1769e0;margin-top:10px">
+                    العالم يجمعنا 💙
+                </p>
+            </div>
+
+        </aside>
+
+        <!-- CENTER FEED -->
+        <section class="feed">
+
+            <!-- STORIES -->
+            <div class="card">
+
+                <h3 class="section-title">القصص</h3>
+
+                <div class="stories-placeholder">
+                    🌍 القصص ستصل قريباً إلى تواصل.
+                </div>
+
+            </div>
+
+            <!-- CREATE POST -->
+            <form id="postForm" class="composer">
+
+                <div class="composer-top">
+
+                    <div class="composer-avatar" id="composerAvatar">
+                        ت
+                    </div>
+
+                    <textarea
+                        id="postText"
+                        class="composer-input"
+                        maxlength="2000"
+                        placeholder="بماذا تفكر؟ شارك أفكارك مع العالم..."
+                        required
+                    ></textarea>
+
+                </div>
+
+                <div class="composer-footer">
+
+                    <span class="character-count" id="characterCount">
+                        0 / 2000
+                    </span>
+
+                    <button
+                        type="submit"
+                        id="publishButton"
+                        class="publish-button"
+                    >
+                        نشر المنشور
+                    </button>
+
+                </div>
+
+                <div id="feedMessage" class="feed-message"></div>
+
+            </form>
+
+            <!-- POSTS -->
+            <div class="feed-heading">
+
+                <h3 class="section-title">آخر المنشورات</h3>
+
+                <span class="live-badge">● مباشر</span>
+
+            </div>
+
+            <div id="postsFeed">
+
+                <div class="feed-loading">
+                    جارٍ تحميل المنشورات...
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- RIGHT SIDEBAR -->
+        <aside class="right-sidebar">
+
+            <div class="card">
+
+                <h3 class="section-title">اكتشف تواصل</h3>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">🌍</span>
+                    مجتمع عالمي
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">📸</span>
+                    شارك لحظاتك
+                </div>
+
+                <div class="sidebar-item">
+                    <span class="sidebar-icon">🤝</span>
+                    تعرف على أصدقاء
+                </div>
+
+            </div>
+
+        </aside>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+
+        <a href="index.html" class="active">
+            <span class="nav-icon">🏠</span>
             الرئيسية
-        </div>
+        </a>
 
-        <div class="sidebar-item">
-            <span class="sidebar-icon">👥</span>
+        <a href="pages/friends.html">
+            <span class="nav-icon">👥</span>
             الأصدقاء
-        </div>
+        </a>
 
-        <div class="sidebar-item">
-            <span class="sidebar-icon">💬</span>
+        <a href="#postForm" id="bottomCreatePost">
+            <span class="nav-icon">➕</span>
+            نشر
+        </a>
+
+        <a href="pages/messages.html">
+            <span class="nav-icon">💬</span>
             الرسائل
-        </div>
+        </a>
 
-        <div class="sidebar-item">
-            <span class="sidebar-icon">🔔</span>
-            الإشعارات
-        </div>
+        <a href="pages/profile.html">
+            <span class="nav-icon">👤</span>
+            حسابي
+        </a>
 
-        <div class="sidebar-item">
-            <span class="sidebar-icon">🎬</span>
-            الفيديو
-        </div>
+    </nav>
 
-        <div class="sidebar-item">
-            <span class="sidebar-icon">👥</span>
-            المجموعات
-        </div>
+    <script type="module" src="js/app.js"></script>
 
-        <div class="sidebar-item">
-            <span class="sidebar-icon">⚙️</span>
-            الإعدادات
-        </div>
-
-    </div>
-
-    <div class="card">
-        <h3 class="section-title">عن تواصل</h3>
-        <p style="font-size:13px;color:#8290a5">
-            تواصل، مساحة تجمع الناس والأفكار من كل أنحاء العالم.
-        </p>
-        <p style="font-size:12px;color:#1769e0;margin-top:10px">
-            العالم يجمعنا 💙
-        </p>
-    </div>
-
-</aside>
-
-
-<!-- CENTER FEED -->
-<section class="feed">
-
-    <!-- STORIES -->
-    <div class="card">
-
-        <h3 class="section-title">القصص</h3>
-
-        <div class="stories-container">
-
-            <div class="story add-story">
-                <span>+</span>
-                <span class="story-name">أضف قصة</span>
-            </div>
-
-            <div class="story">
-                <div class="story-avatar">👨</div>
-                <span class="story-name">أحمد</span>
-            </div>
-
-            <div class="story">
-                <div class="story-avatar">👩</div>
-                <span class="story-name">سارة</span>
-            </div>
-
-            <div class="story">
-                <div class="story-avatar">👨‍💻</div>
-                <span class="story-name">محمد</span>
-            </div>
-
-            <div class="story">
-                <div class="story-avatar">👩‍🦰</div>
-                <span class="story-name">مريم</span>
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- CREATE POST -->
-    <div class="composer">
-
-        <div class="composer-top">
-
-            <div class="avatar">👤</div>
-
-            <input
-                type="text"
-                class="composer-input"
-                placeholder="بماذا تفكر؟"
-                readonly
-            >
-
-        </div>
-
-        <div class="composer-actions">
-
-            <button class="composer-action">
-                📷 صورة
-            </button>
-
-            <button class="composer-action">
-                🎥 فيديو
-            </button>
-
-            <button class="composer-action">
-                😊 شعور
-            </button>
-
-        </div>
-
-    </div>
-
-
-    <!-- DEMO POST 1 -->
-    <article class="post">
-
-        <div class="post-header">
-
-            <div class="avatar">👨</div>
-
-            <div class="post-user">
-                <h4>أحمد محمد</h4>
-                <span class="post-time">منذ ساعة · 🌍</span>
-            </div>
-
-            <button class="icon-btn" aria-label="المزيد">⋮</button>
-
-        </div>
-
-        <div class="post-content">
-            مرحباً بكم في تواصل! 💙
-
-            <br>
-
-            هنا تبدأ الحكايات، وتلتقي الأفكار، ويصبح العالم أقرب.
-            <br>
-            العالم يجمعنا 🌍
-        </div>
-
-        <div class="post-stats">
-            <span>👍 125 إعجاباً</span>
-            <span>24 تعليقاً · 8 مشاركات</span>
-        </div>
-
-        <div class="post-actions">
-
-            <button class="post-action">👍 إعجاب</button>
-            <button class="post-action">💬 تعليق</button>
-            <button class="post-action">↗ مشاركة</button>
-
-        </div>
-
-    </article>
-
-
-    <!-- DEMO POST 2 -->
-    <article class="post">
-
-        <div class="post-header">
-
-            <div class="avatar">👩</div>
-
-            <div class="post-user">
-                <h4>سارة علي</h4>
-                <span class="post-time">منذ 3 ساعات · 🌍</span>
-            </div>
-
-            <button class="icon-btn" aria-label="المزيد">⋮</button>
-
-        </div>
-
-        <div class="post-content">
-            أجمل ما في التواصل أن المسافات لا تمنع القلوب من اللقاء. ❤️
-        </div>
-
-        <div class="post-stats">
-            <span>👍 86 إعجاباً</span>
-            <span>12 تعليقاً · 4 مشاركات</span>
-        </div>
-
-        <div class="post-actions">
-
-            <button class="post-action">👍 إعجاب</button>
-            <button class="post-action">💬 تعليق</button>
-            <button class="post-action">↗ مشاركة</button>
-
-        </div>
-
-    </article>
-
-</section>
-
-
-<!-- RIGHT SIDEBAR -->
-<aside class="right-sidebar">
-
-    <div class="card">
-
-        <h3 class="section-title">اكتشف تواصل</h3>
-
-        <div class="sidebar-item">
-            <span class="sidebar-icon">🌍</span>
-            مجتمع عالمي
-        </div>
-
-        <div class="sidebar-item">
-            <span class="sidebar-icon">📸</span>
-            شارك لحظاتك
-        </div>
-
-        <div class="sidebar-item">
-            <span class="sidebar-icon">🤝</span>
-            تعرف على أصدقاء
-        </div>
-
-    </div>
-
-</aside>
-
-</main><!-- BOTTOM NAVIGATION --><nav class="bottom-nav"><a href="index.html" class="active">
-    <span class="nav-icon">🏠</span>
-    الرئيسية
-</a>
-
-<a href="pages/friends.html">
-    <span class="nav-icon">👥</span>
-    الأصدقاء
-</a>
-
-<a href="pages/create.html">
-    <span class="nav-icon">➕</span>
-    نشر
-</a>
-
-<a href="pages/messages.html">
-    <span class="nav-icon">💬</span>
-    الرسائل
-</a>
-
-<a href="pages/profile.html">
-    <span class="nav-icon">👤</span>
-    حسابي
-</a>
-
-</nav><script type="module" src="js/app.js"></script></body>
+</body>
 </html>
