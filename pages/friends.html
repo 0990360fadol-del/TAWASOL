@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1769e0">
+    <meta name="description" content="أصدقاؤك على تواصل">
+
+    <title>أصدقائي | تواصل</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        .friends-page {
+            width: 100%;
+            max-width: 850px;
+            margin: 25px auto;
+            padding: 0 14px 90px;
+            box-sizing: border-box;
+        }
+
+        .friends-header {
+            background: #fff;
+            padding: 22px;
+            border-radius: 15px;
+            box-shadow: 0 2px 8px #0000000b;
+            margin-bottom: 18px;
+        }
+
+        .friends-header h2 {
+            margin: 0 0 8px;
+            color: #172b4d;
+        }
+
+        .friends-header p {
+            margin: 0;
+            color: #8290a5;
+            font-size: 13px;
+        }
+
+        .friends-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 15px;
+            padding: 8px 13px;
+            border-radius: 20px;
+            background: #e8f0ff;
+            color: #1769e0;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .friends-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .friend-card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 17px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 8px #0000000b;
+            min-width: 0;
+        }
+
+        .friend-avatar {
+            width: 55px;
+            height: 55px;
+            min-width: 55px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e8f0ff;
+            color: #1769e0;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .friend-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .friend-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .friend-info strong {
+            display: block;
+            color: #172b4d;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .friend-info span {
+            display: block;
+            margin-top: 5px;
+            color: #8290a5;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .friend-actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .friend-remove {
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 11px;
+            background: #fff0f0;
+            color: #c62828;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .friend-remove:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .friends-message {
+            background: #fff;
+            border-radius: 14px;
+            padding: 35px 15px;
+            text-align: center;
+            color: #8290a5;
+            line-height: 1.9;
+            grid-column: 1 / -1;
+            box-shadow: 0 2px 8px #0000000b;
+        }
+
+        .friends-message.error {
+            color: #c62828;
+            background: #fff0f0;
+        }
+
+        @media(max-width: 600px) {
+            .friends-list {
+                grid-template-columns: 1fr;
+            }
+
+            .friends-page {
+                margin-top: 15px;
+            }
+
+            .friend-card {
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="top-header">
+        <a href="../index.html" class="logo">
+            <span class="logo-icon">ت</span>
+            <span>تواصل</span>
+        </a>
+
+        <div class="header-actions">
+            <a href="profile.html" class="icon-btn account-link" aria-label="حسابي">
+                👤
+            </a>
+        </div>
+    </header>
+
+    <main class="friends-page">
+
+        <section class="friends-header">
+            <h2>👥 أصدقائي</h2>
+            <p>الأشخاص الذين تجمعك بهم صداقة على تواصل.</p>
+
+            <div class="friends-count" id="friendsCount">
+                👥 عدد الأصدقاء: ...
+            </div>
+        </section>
+
+        <section class="friends-list" id="friendsList">
+            <div class="friends-message">
+                جارٍ تحميل قائمة الأصدقاء...
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="../index.html">
+            <span class="nav-icon">🏠</span>
+            الرئيسية
+        </a>
+
+        <a href="friends.html" class="active">
+            <span class="nav-icon">👥</span>
+            الأصدقاء
+        </a>
+
+        <a href="../index.html#postForm">
+            <span class="nav-icon">➕</span>
+            نشر
+        </a>
+
+        <a href="messages.html">
+            <span class="nav-icon">💬</span>
+            الرسائل
+        </a>
+
+        <a href="profile.html">
+            <span class="nav-icon">👤</span>
+            حسابي
+        </a>
+    </nav>
+
+    <script type="module" src="../js/friends.js"></script>
+
+</body>
+</html>
