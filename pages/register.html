@@ -1,1 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1769e0">
 
+<title>إنشاء حساب | تواصل</title>
+
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/auth.css">
+</head>
+
+<body>
+
+<div class="auth-page">
+<div class="auth-wrapper">
+
+<div class="auth-brand">
+    <a href="../index.html" class="logo">
+        <span class="logo-icon">ت</span>
+        <span>تواصل</span>
+    </a>
+    <p>العالم يجمعنا 🌍</p>
+</div>
+
+<div class="auth-card">
+
+<h1 class="auth-title">انضم إلى تواصل</h1>
+
+<p class="auth-subtitle">
+أنشئ حسابك وابدأ التواصل مع العالم
+</p>
+
+<div id="authMessage" class="auth-message"></div>
+
+<form id="registerForm" class="auth-form">
+
+<div class="form-group">
+<label for="fullName">الاسم الكامل</label>
+<input
+type="text"
+id="fullName"
+class="form-control"
+placeholder="اكتب اسمك الكامل"
+maxlength="60"
+required>
+</div>
+
+<div class="form-group">
+<label for="username">اسم المستخدم</label>
+<input
+type="text"
+id="username"
+class="form-control"
+placeholder="مثال: ahmed2026"
+minlength="3"
+maxlength="25"
+pattern="[A-Za-z0-9_]+"
+title="استخدم الحروف الإنجليزية والأرقام والشرطة السفلية فقط"
+required>
+</div>
+
+<div class="form-group">
+<label for="email">البريد الإلكتروني</label>
+<input
+type="email"
+id="email"
+class="form-control"
+placeholder="example@email.com"
+autocomplete="email"
+required>
+</div>
+
+<div class="form-group">
+<label for="password">كلمة المرور</label>
+<input
+type="password"
+id="password"
+class="form-control"
+placeholder="8 أحرف على الأقل"
+minlength="8"
+autocomplete="new-password"
+required>
+<p class="password-note">
+استخدم كلمة مرور قوية لا تقل عن 8 أحرف.
+</p>
+</div>
+
+<div class="form-group">
+<label for="confirmPassword">تأكيد كلمة المرور</label>
+<input
+type="password"
+id="confirmPassword"
+class="form-control"
+placeholder="أعد كتابة كلمة المرور"
+minlength="8"
+autocomplete="new-password"
+required>
+</div>
+
+<button
+type="submit"
+id="registerButton"
+class="btn btn-primary auth-submit">
+إنشاء حساب جديد
+</button>
+
+</form>
+
+<div class="auth-footer">
+لديك حساب بالفعل؟
+<a href="login.html">تسجيل الدخول</a>
+</div>
+
+</div>
+
+<a href="../index.html" class="auth-back">
+العودة إلى الصفحة الرئيسية
+</a>
+
+</div>
+</div>
+
+<script type="module" src="../js/auth.js"></script>
+
+</body>
+</html>
