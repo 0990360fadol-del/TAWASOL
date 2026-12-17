@@ -1,6 +1,6 @@
 // ==========================================
 // TAWASOL | Public User Profile
-// Version 1.0
+// Version 1.1
 // ==========================================
 
 import { auth, db } from "./firebase.js";
@@ -15,8 +15,6 @@ import {
     collection,
     query,
     where,
-    orderBy,
-    limit,
     getDocs
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
@@ -55,6 +53,18 @@ function formatDate(timestamp) {
         dateStyle: "medium",
         timeStyle: "short"
     });
+}
+
+function getTimestampValue(timestamp) {
+    if (timestamp && typeof timestamp.toMillis === "function") {
+        return timestamp.toMillis();
+    }
+
+    if (timestamp && typeof timestamp.toDate === "function") {
+        return timestamp.toDate().getTime();
+    }
+
+    return 0;
 }
 
 function setAvatar(photoURL, name) {
@@ -129,14 +139,13 @@ async function loadPublicProfile(uid) {
 async function loadPublicPosts(uid) {
     postsContainer.replaceChildren();
 
-    const postsQuery = query(
-        collection(db, "posts"),
-        where("uid", "==", uid),
-        orderBy("createdAt", "desc"),
-        limit(30)
-    );
-
     try {
+        // استعلام بسيط لا يحتاج إلى فهرس مركب
+        const postsQuery = query(
+            collection(db, "posts"),
+            where("uid", "==", uid)
+        );
+
         const snapshot = await getDocs(postsQuery);
 
         if (snapshot.empty) {
@@ -144,9 +153,22 @@ async function loadPublicPosts(uid) {
             return;
         }
 
-        snapshot.forEach((postDocument) => {
-            const post = postDocument.data();
+        // تحويل المنشورات إلى مصفوفة
+        const posts = snapshot.docs.map((postDocument) => ({
+            id: postDocument.id,
+            ...postDocument.data()
+        }));
 
+        // ترتيب المنشورات من الأحدث إلى الأقدم
+        posts.sort((a, b) => {
+            return getTimestampValue(b.createdAt) -
+                   getTimestampValue(a.createdAt);
+        });
+
+        // عرض آخر 30 منشوراً
+        const latestPosts = posts.slice(0, 30);
+
+        latestPosts.forEach((post) => {
             const card = document.createElement("article");
             card.className = "public-post";
 
@@ -164,15 +186,18 @@ async function loadPublicPosts(uid) {
 
     } catch (error) {
         console.error("Public Posts Error:", error);
+        console.error("Error Code:", error.code);
+        console.error("Error Message:", error.message);
 
         showPostsMessage(
             error.code === "permission-denied"
-                ? "لا يمكن عرض منشورات هذا المستخدم بسبب صلاحيات القراءة."
-                : "تعذر تحميل المنشورات حالياً."
+                ? "لا يمكن عرض المنشورات بسبب صلاحيات القراءة."
+                : "تعذر تحميل المنشورات. راجع وحدة التحكم لمعرفة تفاصيل الخطأ."
         );
     }
 }
 
+// POSTS MESSAGE
 function showPostsMessage(message) {
     postsContainer.replaceChildren();
 
