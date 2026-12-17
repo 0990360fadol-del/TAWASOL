@@ -1,6 +1,6 @@
 // ==========================================
-// TAWASOL | User Search
-// Version 1.0
+// TAWASOL | User Search & Friend Requests
+// Version 2.0
 // ==========================================
 
 import { auth, db } from "./firebase.js";
@@ -16,7 +16,13 @@ import {
     startAt,
     endAt,
     limit,
-    getDocs
+    getDocs,
+    doc,
+    getDoc,
+    setDoc,
+    updateDoc,
+    deleteDoc,
+    serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 // ==========================================
@@ -41,6 +47,89 @@ let currentUser = null;
 let searchNumber = 0;
 
 // ==========================================
+// STYLES
+// ==========================================
+
+function addFriendStyles() {
+
+    if (document.getElementById("friendSearchStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "friendSearchStyles";
+
+    style.textContent = `
+        .search-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-user-info {
+            flex: 1;
+        }
+
+        .friend-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .friend-button {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .friend-button:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .friend-add {
+            background: #1769e0;
+            color: white;
+        }
+
+        .friend-cancel {
+            background: #fff0e0;
+            color: #a65c00;
+        }
+
+        .friend-accept {
+            background: #e5f8ed;
+            color: #168044;
+        }
+
+        .friend-reject {
+            background: #ffe8e8;
+            color: #c62828;
+        }
+
+        .friend-status {
+            font-size: 12px;
+            font-weight: bold;
+            color: #168044;
+            padding: 7px;
+        }
+
+        .friend-error {
+            font-size: 12px;
+            color: #c62828;
+            margin-top: 5px;
+            width: 100%;
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+// ==========================================
 // HELPERS
 // ==========================================
 
@@ -49,6 +138,8 @@ function getInitial(name) {
 }
 
 function openSearch() {
+
+    if (!overlay) return;
 
     overlay.hidden = false;
 
@@ -59,15 +150,453 @@ function openSearch() {
 
 function closeSearch() {
 
-    overlay.hidden = true;
+    if (overlay) {
+        overlay.hidden = true;
+    }
 }
 
 function showStatus(message) {
-
     searchStatus.textContent = message;
 }
 
-function createUserCard(data) {
+function getRequestId(senderId, receiverId) {
+    return senderId + "_" + receiverId;
+}
+
+// ==========================================
+// FRIENDSHIP STATUS
+// ==========================================
+
+async function getFriendshipStatus(targetUid) {
+
+    const outgoingId = getRequestId(
+        currentUser.uid,
+        targetUid
+    );
+
+    const incomingId = getRequestId(
+        targetUid,
+        currentUser.uid
+    );
+
+    const outgoingRef = doc(
+        db,
+        "friendRequests",
+        outgoingId
+    );
+
+    const incomingRef = doc(
+        db,
+        "friendRequests",
+        incomingId
+    );
+
+    const [outgoingSnapshot, incomingSnapshot] =
+        await Promise.all([
+            getDoc(outgoingRef),
+            getDoc(incomingRef)
+        ]);
+
+    const outgoing = outgoingSnapshot.exists()
+        ? outgoingSnapshot.data()
+        : null;
+
+    const incoming = incomingSnapshot.exists()
+        ? incomingSnapshot.data()
+        : null;
+
+    if (
+        outgoing &&
+        outgoing.status === "accepted"
+    ) {
+        return {
+            type: "friends",
+            outgoingRef,
+            incomingRef
+        };
+    }
+
+    if (
+        incoming &&
+        incoming.status === "accepted"
+    ) {
+        return {
+            type: "friends",
+            outgoingRef,
+            incomingRef
+        };
+    }
+
+    if (
+        outgoing &&
+        outgoing.status === "pending"
+    ) {
+        return {
+            type: "sent",
+            outgoingRef,
+            incomingRef
+        };
+    }
+
+    if (
+        incoming &&
+        incoming.status === "pending"
+    ) {
+        return {
+            type: "received",
+            outgoingRef,
+            incomingRef
+        };
+    }
+
+    return {
+        type: "none",
+        outgoing,
+        incoming,
+        outgoingRef,
+        incomingRef
+    };
+}
+
+// ==========================================
+// BUTTON HELPER
+// ==========================================
+
+function createFriendButton(text, className, action) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "friend-button " + className;
+    button.textContent = text;
+
+    button.addEventListener("click", action);
+
+    return button;
+}
+
+// ==========================================
+// FRIEND ACTIONS
+// ==========================================
+
+async function sendFriendRequest(targetUid, button, refresh) {
+
+    button.disabled = true;
+    button.textContent = "جارٍ الإرسال...";
+
+    try {
+
+        const state = await getFriendshipStatus(targetUid);
+
+        if (state.type !== "none") {
+            await refresh();
+            return;
+        }
+
+        // تنظيف الطلبات المرفوضة القديمة
+        if (
+            state.outgoing &&
+            state.outgoing.status === "rejected"
+        ) {
+            await deleteDoc(state.outgoingRef);
+        }
+
+        if (
+            state.incoming &&
+            state.incoming.status === "rejected"
+        ) {
+            await deleteDoc(state.incomingRef);
+        }
+
+        const requestId = getRequestId(
+            currentUser.uid,
+            targetUid
+        );
+
+        await setDoc(
+            doc(db, "friendRequests", requestId),
+            {
+                senderId: currentUser.uid,
+                receiverId: targetUid,
+                status: "pending",
+                createdAt: serverTimestamp()
+            }
+        );
+
+        await refresh();
+
+    } catch (error) {
+
+        console.error("Send Friend Request Error:", error);
+
+        button.disabled = false;
+        button.textContent = "➕ إضافة صديق";
+
+        alert(
+            error.code === "permission-denied"
+                ? "تم رفض العملية. تحقق من صلاحيات Firestore."
+                : "تعذر إرسال طلب الصداقة. حاول مرة أخرى."
+        );
+    }
+}
+
+// ==========================================
+// CANCEL FRIEND REQUEST
+// ==========================================
+
+async function cancelFriendRequest(targetUid, button, refresh) {
+
+    button.disabled = true;
+    button.textContent = "جارٍ الإلغاء...";
+
+    try {
+
+        const requestId = getRequestId(
+            currentUser.uid,
+            targetUid
+        );
+
+        await deleteDoc(
+            doc(db, "friendRequests", requestId)
+        );
+
+        await refresh();
+
+    } catch (error) {
+
+        console.error("Cancel Request Error:", error);
+
+        button.disabled = false;
+        button.textContent = "⏳ إلغاء الطلب";
+
+        alert("تعذر إلغاء طلب الصداقة.");
+    }
+}
+
+// ==========================================
+// ACCEPT REQUEST
+// ==========================================
+
+async function acceptFriendRequest(targetUid, button, refresh) {
+
+    button.disabled = true;
+    button.textContent = "جارٍ القبول...";
+
+    try {
+
+        const requestId = getRequestId(
+            targetUid,
+            currentUser.uid
+        );
+
+        await updateDoc(
+            doc(db, "friendRequests", requestId),
+            {
+                status: "accepted"
+            }
+        );
+
+        await refresh();
+
+    } catch (error) {
+
+        console.error("Accept Request Error:", error);
+
+        button.disabled = false;
+        button.textContent = "قبول";
+
+        alert("تعذر قبول طلب الصداقة.");
+    }
+}
+
+// ==========================================
+// REJECT REQUEST
+// ==========================================
+
+async function rejectFriendRequest(targetUid, button, refresh) {
+
+    button.disabled = true;
+    button.textContent = "جارٍ الرفض...";
+
+    try {
+
+        const requestId = getRequestId(
+            targetUid,
+            currentUser.uid
+        );
+
+        await updateDoc(
+            doc(db, "friendRequests", requestId),
+            {
+                status: "rejected"
+            }
+        );
+
+        await refresh();
+
+    } catch (error) {
+
+        console.error("Reject Request Error:", error);
+
+        button.disabled = false;
+        button.textContent = "رفض";
+
+        alert("تعذر رفض طلب الصداقة.");
+    }
+}
+
+// ==========================================
+// FRIENDSHIP UI
+// ==========================================
+
+async function renderFriendActions(targetUid, actionsContainer) {
+
+    actionsContainer.replaceChildren();
+
+    const loading = document.createElement("span");
+    loading.className = "friend-status";
+    loading.textContent = "جارٍ التحقق...";
+
+    actionsContainer.appendChild(loading);
+
+    try {
+
+        const state = await getFriendshipStatus(targetUid);
+
+        actionsContainer.replaceChildren();
+
+        const refresh = () => renderFriendActions(
+            targetUid,
+            actionsContainer
+        );
+
+        if (state.type === "friends") {
+
+            const status = document.createElement("span");
+
+            status.className = "friend-status";
+            status.textContent = "✓ صديقان";
+
+            const removeButton = createFriendButton(
+                "إزالة الصداقة",
+                "friend-reject",
+                async () => {
+
+                    if (!confirm("هل تريد إزالة هذه الصداقة؟")) {
+                        return;
+                    }
+
+                    removeButton.disabled = true;
+                    removeButton.textContent = "جارٍ الإزالة...";
+
+                    try {
+
+                        const currentState =
+                            await getFriendshipStatus(targetUid);
+
+                        const acceptedRef =
+                            currentState.outgoing &&
+                            currentState.outgoing.status === "accepted"
+                                ? currentState.outgoingRef
+                                : currentState.incomingRef;
+
+                        await deleteDoc(acceptedRef);
+
+                        await refresh();
+
+                    } catch (error) {
+
+                        console.error("Remove Friend Error:", error);
+
+                        alert("تعذر إزالة الصداقة.");
+
+                        removeButton.disabled = false;
+                        removeButton.textContent = "إزالة الصداقة";
+                    }
+                }
+            );
+
+            actionsContainer.append(status, removeButton);
+            return;
+        }
+
+        if (state.type === "sent") {
+
+            const button = createFriendButton(
+                "⏳ إلغاء الطلب",
+                "friend-cancel",
+                (event) => cancelFriendRequest(
+                    targetUid,
+                    event.currentTarget,
+                    refresh
+                )
+            );
+
+            actionsContainer.appendChild(button);
+            return;
+        }
+
+        if (state.type === "received") {
+
+            const acceptButton = createFriendButton(
+                "✓ قبول",
+                "friend-accept",
+                (event) => acceptFriendRequest(
+                    targetUid,
+                    event.currentTarget,
+                    refresh
+                )
+            );
+
+            const rejectButton = createFriendButton(
+                "رفض",
+                "friend-reject",
+                (event) => rejectFriendRequest(
+                    targetUid,
+                    event.currentTarget,
+                    refresh
+                )
+            );
+
+            actionsContainer.append(
+                acceptButton,
+                rejectButton
+            );
+
+            return;
+        }
+
+        const addButton = createFriendButton(
+            "➕ إضافة صديق",
+            "friend-add",
+            (event) => sendFriendRequest(
+                targetUid,
+                event.currentTarget,
+                refresh
+            )
+        );
+
+        actionsContainer.appendChild(addButton);
+
+    } catch (error) {
+
+        console.error("Friendship Status Error:", error);
+
+        actionsContainer.replaceChildren();
+
+        const errorText = document.createElement("span");
+        errorText.className = "friend-error";
+        errorText.textContent = "تعذر تحميل حالة الصداقة.";
+
+        actionsContainer.appendChild(errorText);
+    }
+}
+
+// ==========================================
+// CREATE USER CARD
+// ==========================================
+
+function createUserCard(uid, data) {
 
     const card = document.createElement("div");
     card.className = "search-user";
@@ -106,7 +635,12 @@ function createUserCard(data) {
 
     info.append(name, username);
 
-    card.append(avatar, info);
+    const actions = document.createElement("div");
+    actions.className = "friend-actions";
+
+    card.append(avatar, info, actions);
+
+    renderFriendActions(uid, actions);
 
     return card;
 }
@@ -191,9 +725,9 @@ async function searchUsers(term) {
 
         showStatus("نتائج البحث: " + users.size);
 
-        users.forEach((data) => {
+        users.forEach((data, uid) => {
 
-            const card = createUserCard(data);
+            const card = createUserCard(uid, data);
 
             searchResults.appendChild(card);
         });
@@ -256,6 +790,8 @@ if (searchForm) {
 // ==========================================
 // AUTHENTICATION
 // ==========================================
+
+addFriendStyles();
 
 onAuthStateChanged(auth, (user) => {
 
