@@ -1,13 +1,12 @@
 // ==========================================
 // TAWASOL | Friends Page
-// Version 1.0
+// Version 1.1
 // ==========================================
 
 import { auth, db } from "./firebase.js";
 
 import {
-    onAuthStateChanged,
-    signOut
+    onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 
 import {
@@ -20,56 +19,38 @@ import {
     deleteDoc
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// ==========================================
 // ELEMENTS
-// ==========================================
-
 const friendsList = document.getElementById("friendsList");
 const friendsCount = document.getElementById("friendsCount");
 
-// ==========================================
 // STATE
-// ==========================================
-
 let currentUser = null;
-
 let sentFriends = [];
 let receivedFriends = [];
-
 let sentLoaded = false;
 let receivedLoaded = false;
-
 let unsubscribeSent = null;
 let unsubscribeReceived = null;
-
 let renderNumber = 0;
 
-// ==========================================
 // HELPERS
-// ==========================================
-
 function showMessage(message, isError = false) {
-
     friendsList.replaceChildren();
 
     const box = document.createElement("div");
-
     box.className = isError
         ? "friends-message error"
         : "friends-message";
 
     box.textContent = message;
-
     friendsList.appendChild(box);
 }
 
 function getInitial(name) {
-
     return (name || "ت").trim().charAt(0).toUpperCase();
 }
 
 function stopListeners() {
-
     if (unsubscribeSent) {
         unsubscribeSent();
         unsubscribeSent = null;
@@ -81,12 +62,8 @@ function stopListeners() {
     }
 }
 
-// ==========================================
 // FRIEND CARD
-// ==========================================
-
 function createFriendCard(uid, data, requestRef) {
-
     const card = document.createElement("article");
     card.className = "friend-card";
 
@@ -94,9 +71,7 @@ function createFriendCard(uid, data, requestRef) {
     avatar.className = "friend-avatar";
 
     if (data.photoURL) {
-
         const image = document.createElement("img");
-
         image.src = data.photoURL;
         image.alt = data.name || "صورة الصديق";
 
@@ -106,9 +81,7 @@ function createFriendCard(uid, data, requestRef) {
         };
 
         avatar.appendChild(image);
-
     } else {
-
         avatar.textContent = getInitial(data.name);
     }
 
@@ -126,14 +99,20 @@ function createFriendCard(uid, data, requestRef) {
     const actions = document.createElement("div");
     actions.className = "friend-actions";
 
-    const removeButton = document.createElement("button");
+    // Profile link
+    const profileLink = document.createElement("a");
+    profileLink.className = "friend-profile-link";
+    profileLink.href =
+        "user-profile.html?uid=" + encodeURIComponent(uid);
+    profileLink.textContent = "عرض الملف الشخصي";
 
+    // Remove friendship
+    const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "friend-remove";
     removeButton.textContent = "إزالة الصداقة";
 
     removeButton.addEventListener("click", async () => {
-
         if (!confirm("هل تريد إزالة هذا الصديق؟")) {
             return;
         }
@@ -142,11 +121,8 @@ function createFriendCard(uid, data, requestRef) {
         removeButton.textContent = "جارٍ الإزالة...";
 
         try {
-
             await deleteDoc(requestRef);
-
         } catch (error) {
-
             console.error("Remove Friend Error:", error);
 
             alert(
@@ -160,31 +136,23 @@ function createFriendCard(uid, data, requestRef) {
         }
     });
 
-    actions.appendChild(removeButton);
-
+    actions.append(profileLink, removeButton);
     info.append(name, username, actions);
-
     card.append(avatar, info);
 
     return card;
 }
 
-// ==========================================
-// LOAD FRIENDS
-// ==========================================
-
+// RENDER FRIENDS
 async function renderFriends() {
-
     if (!sentLoaded || !receivedLoaded) {
         return;
     }
 
     const thisRender = ++renderNumber;
-
     const friendsMap = new Map();
 
     sentFriends.forEach((item) => {
-
         friendsMap.set(item.data.receiverId, {
             uid: item.data.receiverId,
             requestRef: item.ref
@@ -192,7 +160,6 @@ async function renderFriends() {
     });
 
     receivedFriends.forEach((item) => {
-
         friendsMap.set(item.data.senderId, {
             uid: item.data.senderId,
             requestRef: item.ref
@@ -205,22 +172,17 @@ async function renderFriends() {
         "👥 عدد الأصدقاء: " + friends.length;
 
     if (friends.length === 0) {
-
         showMessage(
             "ليس لديك أصدقاء حتى الآن.\nابحث عن أشخاص جدد وابدأ تكوين صداقاتك! 💙"
         );
-
         return;
     }
 
     showMessage("جارٍ تحميل بيانات الأصدقاء...");
 
     try {
-
         const friendCards = await Promise.all(
-
             friends.map(async (friend) => {
-
                 const userSnapshot = await getDoc(
                     doc(db, "users", friend.uid)
                 );
@@ -252,9 +214,8 @@ async function renderFriends() {
         const validCards = friendCards.filter(Boolean);
 
         if (validCards.length === 0) {
-
             showMessage("لا توجد حسابات أصدقاء متاحة حالياً.");
-
+            friendsCount.textContent = "👥 عدد الأصدقاء: 0";
             return;
         }
 
@@ -266,7 +227,6 @@ async function renderFriends() {
             "👥 عدد الأصدقاء: " + validCards.length;
 
     } catch (error) {
-
         console.error("Render Friends Error:", error);
 
         if (thisRender !== renderNumber) {
@@ -282,34 +242,26 @@ async function renderFriends() {
     }
 }
 
-// ==========================================
 // LISTEN TO FRIENDSHIPS
-// ==========================================
-
 function listenToFriends() {
-
     stopListeners();
 
     sentLoaded = false;
     receivedLoaded = false;
-
     sentFriends = [];
     receivedFriends = [];
 
     friendsCount.textContent = "👥 عدد الأصدقاء: ...";
-
     showMessage("جارٍ تحميل قائمة الأصدقاء...");
 
     const requestsRef = collection(db, "friendRequests");
 
-    // الطلبات التي أرسلها المستخدم وتم قبولها
     const sentQuery = query(
         requestsRef,
         where("senderId", "==", currentUser.uid),
         where("status", "==", "accepted")
     );
 
-    // الطلبات التي استقبلها المستخدم وتم قبولها
     const receivedQuery = query(
         requestsRef,
         where("receiverId", "==", currentUser.uid),
@@ -318,79 +270,50 @@ function listenToFriends() {
 
     unsubscribeSent = onSnapshot(
         sentQuery,
-
         (snapshot) => {
-
             sentFriends = snapshot.docs.map((item) => ({
                 ref: item.ref,
                 data: item.data()
             }));
 
             sentLoaded = true;
-
             renderFriends();
         },
-
         (error) => {
-
             console.error("Sent Friends Listener Error:", error);
-
-            showMessage(
-                "تعذر تحميل قائمة الأصدقاء. تحقق من صلاحيات Firestore.",
-                true
-            );
+            showMessage("تعذر تحميل الأصدقاء. تحقق من صلاحيات Firestore.", true);
         }
     );
 
     unsubscribeReceived = onSnapshot(
         receivedQuery,
-
         (snapshot) => {
-
             receivedFriends = snapshot.docs.map((item) => ({
                 ref: item.ref,
                 data: item.data()
             }));
 
             receivedLoaded = true;
-
             renderFriends();
         },
-
         (error) => {
-
             console.error("Received Friends Listener Error:", error);
-
-            showMessage(
-                "تعذر تحميل قائمة الأصدقاء. تحقق من صلاحيات Firestore.",
-                true
-            );
+            showMessage("تعذر تحميل الأصدقاء. تحقق من صلاحيات Firestore.", true);
         }
     );
 }
 
-// ==========================================
 // AUTHENTICATION
-// ==========================================
-
 onAuthStateChanged(auth, (user) => {
-
     currentUser = user;
 
     if (!user) {
-
         stopListeners();
-
         window.location.href = "login.html";
-
         return;
     }
 
     listenToFriends();
 });
-
-// ==========================================
-// CLEANUP
-// ==========================================
 
 window.addEventListener("pagehide", stopListeners);
