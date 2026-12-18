@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1769e0">
+    <meta name="description" content="رسائلك ومحادثاتك الخاصة على تواصل">
+
+    <title>الرسائل | تواصل</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        .messages-page {
+            width: 100%;
+            max-width: 750px;
+            margin: 25px auto;
+            padding: 0 14px 100px;
+            box-sizing: border-box;
+        }
+
+        .messages-header {
+            background: #fff;
+            padding: 22px;
+            border-radius: 15px;
+            box-shadow: 0 2px 8px #0000000b;
+            margin-bottom: 16px;
+        }
+
+        .messages-header h2 {
+            margin: 0 0 8px;
+            color: #172b4d;
+        }
+
+        .messages-header p {
+            margin: 0;
+            color: #8290a5;
+            font-size: 13px;
+        }
+
+        .messages-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .conversation-card {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 15px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px #0000000b;
+            text-decoration: none;
+            color: inherit;
+            transition: background .2s;
+        }
+
+        .conversation-card:active {
+            background: #f0f5ff;
+        }
+
+        .conversation-avatar {
+            width: 55px;
+            height: 55px;
+            min-width: 55px;
+            border-radius: 50%;
+            background: #e8f0ff;
+            color: #1769e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            font-weight: bold;
+            overflow: hidden;
+        }
+
+        .conversation-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .conversation-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .conversation-info strong {
+            display: block;
+            color: #172b4d;
+            font-size: 14px;
+            margin-bottom: 7px;
+        }
+
+        .conversation-last-message {
+            color: #8290a5;
+            font-size: 12px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .conversation-meta {
+            text-align: left;
+            min-width: 65px;
+        }
+
+        .conversation-time {
+            color: #9aa6b8;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .messages-state {
+            background: #fff;
+            padding: 40px 15px;
+            border-radius: 14px;
+            text-align: center;
+            color: #8290a5;
+            line-height: 2;
+            box-shadow: 0 2px 8px #0000000b;
+        }
+
+        .messages-state.error {
+            color: #c62828;
+            background: #fff0f0;
+        }
+
+        .messages-empty-icon {
+            font-size: 42px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        @media(max-width: 600px) {
+            .messages-page {
+                margin-top: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="top-header">
+        <a href="../index.html" class="logo">
+            <span class="logo-icon">ت</span>
+            <span>تواصل</span>
+        </a>
+
+        <div class="header-actions">
+            <a href="profile.html"
+               class="icon-btn account-link"
+               aria-label="حسابي">
+                👤
+            </a>
+        </div>
+    </header>
+
+    <main class="messages-page">
+
+        <section class="messages-header">
+            <h2>💬 الرسائل</h2>
+            <p>تواصل مع أصدقائك وتابع محادثاتك الخاصة.</p>
+        </section>
+
+        <section class="messages-list" id="messagesList">
+
+            <div class="messages-state">
+                جارٍ تحميل المحادثات...
+            </div>
+
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav">
+
+        <a href="../index.html">
+            <span class="nav-icon">🏠</span>
+            الرئيسية
+        </a>
+
+        <a href="friends.html">
+            <span class="nav-icon">👥</span>
+            الأصدقاء
+        </a>
+
+        <a href="../index.html#postForm">
+            <span class="nav-icon">➕</span>
+            نشر
+        </a>
+
+        <a href="messages.html" class="active">
+            <span class="nav-icon">💬</span>
+            الرسائل
+        </a>
+
+        <a href="profile.html">
+            <span class="nav-icon">👤</span>
+            حسابي
+        </a>
+
+    </nav>
+
+    <script type="module" src="../js/messages.js"></script>
+
+</body>
+</html>
