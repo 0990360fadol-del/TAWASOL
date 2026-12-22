@@ -1,6 +1,7 @@
 // ==========================================
 // TAWASOL | User Search & Friend Requests
-// Version 2.0
+// Version 2.1
+// Added: Friend Request Notifications
 // ==========================================
 
 import { auth, db } from "./firebase.js";
@@ -22,7 +23,8 @@ import {
     setDoc,
     updateDoc,
     deleteDoc,
-    serverTimestamp
+    serverTimestamp,
+    writeBatch
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 // ==========================================
@@ -211,6 +213,8 @@ async function getFriendshipStatus(targetUid) {
     ) {
         return {
             type: "friends",
+            outgoing,
+            incoming,
             outgoingRef,
             incomingRef
         };
@@ -222,6 +226,8 @@ async function getFriendshipStatus(targetUid) {
     ) {
         return {
             type: "friends",
+            outgoing,
+            incoming,
             outgoingRef,
             incomingRef
         };
@@ -233,6 +239,8 @@ async function getFriendshipStatus(targetUid) {
     ) {
         return {
             type: "sent",
+            outgoing,
+            incoming,
             outgoingRef,
             incomingRef
         };
@@ -244,6 +252,8 @@ async function getFriendshipStatus(targetUid) {
     ) {
         return {
             type: "received",
+            outgoing,
+            incoming,
             outgoingRef,
             incomingRef
         };
@@ -276,7 +286,7 @@ function createFriendButton(text, className, action) {
 }
 
 // ==========================================
-// FRIEND ACTIONS
+// SEND FRIEND REQUEST + NOTIFICATION
 // ==========================================
 
 async function sendFriendRequest(targetUid, button, refresh) {
@@ -313,21 +323,48 @@ async function sendFriendRequest(targetUid, button, refresh) {
             targetUid
         );
 
-        await setDoc(
-            doc(db, "friendRequests", requestId),
-            {
-                senderId: currentUser.uid,
-                receiverId: targetUid,
-                status: "pending",
-                createdAt: serverTimestamp()
-            }
+        const requestRef = doc(
+            db,
+            "friendRequests",
+            requestId
         );
+
+        // إنشاء إشعار جديد
+        const notificationRef = doc(
+            collection(db, "notifications")
+        );
+
+        // تنفيذ الطلب والإشعار معاً
+        const batch = writeBatch(db);
+
+        batch.set(requestRef, {
+            senderId: currentUser.uid,
+            receiverId: targetUid,
+            status: "pending",
+            createdAt: serverTimestamp()
+        });
+
+        batch.set(notificationRef, {
+            senderId: currentUser.uid,
+            recipientId: targetUid,
+            type: "friend_request",
+            text: "لديك طلب صداقة جديد من " +
+                (currentUser.displayName || "مستخدم تواصل"),
+            link: "friends.html",
+            read: false,
+            createdAt: serverTimestamp()
+        });
+
+        await batch.commit();
 
         await refresh();
 
     } catch (error) {
 
-        console.error("Send Friend Request Error:", error);
+        console.error(
+            "Send Friend Request Error:",
+            error
+        );
 
         button.disabled = false;
         button.textContent = "➕ إضافة صديق";
@@ -335,7 +372,7 @@ async function sendFriendRequest(targetUid, button, refresh) {
         alert(
             error.code === "permission-denied"
                 ? "تم رفض العملية. تحقق من صلاحيات Firestore."
-                : "تعذر إرسال طلب الصداقة. حاول مرة أخرى."
+                : "تعذر إرسال طلب الصداقة والإشعار. حاول مرة أخرى."
         );
     }
 }
@@ -403,7 +440,7 @@ async function acceptFriendRequest(targetUid, button, refresh) {
         console.error("Accept Request Error:", error);
 
         button.disabled = false;
-        button.textContent = "قبول";
+        button.textContent = "✓ قبول";
 
         alert("تعذر قبول طلب الصداقة.");
     }
