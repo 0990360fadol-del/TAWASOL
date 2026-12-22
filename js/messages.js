@@ -1,5 +1,5 @@
 // ==========================================
-// TAWASOL | Messages List
+// TAWASOL | Private Chat
 // Version 1.0
 // ==========================================
 
@@ -11,299 +11,496 @@ import {
 
 import {
     collection,
+    doc,
+    getDoc,
+    getDocs,
     query,
     where,
+    orderBy,
+    limit,
     onSnapshot,
-    doc,
-    getDoc
+    writeBatch,
+    serverTimestamp,
+    updateDoc
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// ELEMENTS
-const messagesList = document.getElementById("messagesList");
 
-// STATE
+// ==========================================
+// HTML ELEMENTS
+// ==========================================
+
+const chatLoading = document.getElementById("chatLoading");
+const chatError = document.getElementById("chatError");
+
+const chatHeaderAvatar = document.getElementById("chatHeaderAvatar");
+const chatHeaderName = document.getElementById("chatHeaderName");
+const chatHeaderUsername = document.getElementById("chatHeaderUsername");
+
+const chatMessages = document.getElementById("chatMessages");
+
+const chatForm = document.getElementById("chatForm");
+const messageInput = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
+
+
+// ==========================================
+// VARIABLES
+// ==========================================
+
 let currentUser = null;
-let unsubscribeConversations = null;
-let renderNumber = 0;
+let conversationId = null;
+let friendUid = null;
 
+let unsubscribeMessages = null;
+let sendingMessage = false;
+
+const readRequests = new Set();
+
+
+// ==========================================
+// URL
+// ==========================================
+
+const params = new URLSearchParams(window.location.search);
+
+conversationId = params.get("id");
+
+
+// ==========================================
 // HELPERS
-function showState(message, isError = false) {
-    messagesList.replaceChildren();
+// ==========================================
 
-    const box = document.createElement("div");
-
-    box.className = isError
-        ? "messages-state error"
-        : "messages-state";
-
-    box.textContent = message;
-
-    messagesList.appendChild(box);
+function showError(message) {
+    chatError.textContent = message;
+    chatError.style.display = "block";
 }
 
-function getInitial(name) {
-    return (name || "ت").trim().charAt(0).toUpperCase();
+function hideLoading() {
+    chatLoading.style.display = "none";
 }
 
-function getTime(timestamp) {
+function formatTime(timestamp) {
+
     if (!timestamp || typeof timestamp.toDate !== "function") {
         return "";
     }
 
-    return timestamp.toDate().toLocaleString("ar", {
-        day: "numeric",
-        month: "short",
+    return timestamp.toDate().toLocaleTimeString("ar", {
         hour: "2-digit",
         minute: "2-digit"
     });
 }
 
-function stopListener() {
-    if (unsubscribeConversations) {
-        unsubscribeConversations();
-        unsubscribeConversations = null;
-    }
+function scrollToBottom() {
+
+    window.requestAnimationFrame(() => {
+        window.scrollTo({
+            top: document.body.scrollHeight,
+            behavior: "smooth"
+        });
+    });
 }
 
-// CREATE CONVERSATION CARD
-function createConversationCard(conversation, friendData) {
 
-    const card = document.createElement("a");
+// ==========================================
+// LOAD FRIEND INFORMATION
+// ==========================================
 
-    card.className = "conversation-card";
+async function loadFriendInfo() {
 
-    card.href =
-        "chat.html?id=" +
-        encodeURIComponent(conversation.id);
+    const userRef = doc(db, "users", friendUid);
 
-    // AVATAR
-    const avatar = document.createElement("div");
+    const userSnapshot = await getDoc(userRef);
 
-    avatar.className = "conversation-avatar";
+    if (!userSnapshot.exists()) {
+        throw new Error("تعذر العثور على بيانات الصديق.");
+    }
 
-    if (friendData.photoURL) {
+    const friend = userSnapshot.data();
+
+    chatHeaderName.textContent = friend.name || "مستخدم تواصل";
+
+    chatHeaderUsername.textContent =
+        friend.username ? "@" + friend.username : "صديقك على تواصل";
+
+    if (friend.photoURL) {
 
         const image = document.createElement("img");
 
-        image.src = friendData.photoURL;
-        image.alt = friendData.name || "صورة الصديق";
+        image.src = friend.photoURL;
+        image.alt = "";
 
-        image.onerror = () => {
-            avatar.replaceChildren();
-            avatar.textContent = getInitial(friendData.name);
-        };
-
-        avatar.appendChild(image);
+        chatHeaderAvatar.replaceChildren(image);
 
     } else {
 
-        avatar.textContent = getInitial(friendData.name);
-
+        chatHeaderAvatar.textContent =
+            (friend.name || "ت").trim().charAt(0) || "ت";
     }
+}
 
-    // INFORMATION
-    const info = document.createElement("div");
 
-    info.className = "conversation-info";
+// ==========================================
+// RENDER MESSAGE
+// ==========================================
 
-    const name = document.createElement("strong");
+function renderMessage(messageData) {
 
-    name.textContent =
-        friendData.name || "مستخدم تواصل";
+    const isMine = messageData.senderId === currentUser.uid;
 
-    const lastMessage = document.createElement("div");
+    const row = document.createElement("div");
 
-    lastMessage.className = "conversation-last-message";
+    row.className = "message-row " +
+        (isMine ? "mine" : "theirs");
 
-    const messageText = conversation.lastMessage || "";
+    const bubble = document.createElement("div");
 
-    lastMessage.textContent =
-        messageText || "ابدأ المحادثة الآن";
+    bubble.className = "message-bubble";
 
-    info.append(name, lastMessage);
+    const messageText = document.createElement("div");
 
-    // TIME
-    const meta = document.createElement("div");
-
-    meta.className = "conversation-meta";
+    messageText.textContent = messageData.text || "";
 
     const time = document.createElement("span");
 
-    time.className = "conversation-time";
+    time.className = "message-time";
+    time.textContent = formatTime(messageData.createdAt);
 
-    time.textContent = getTime(
-        conversation.lastMessageAt
-    );
+    bubble.appendChild(messageText);
+    bubble.appendChild(time);
 
-    meta.appendChild(time);
+    row.appendChild(bubble);
 
-    card.append(avatar, info, meta);
-
-    return card;
+    return row;
 }
 
-// RENDER CONVERSATIONS
-async function renderConversations(snapshot) {
 
-    const thisRender = ++renderNumber;
+// ==========================================
+// MARK RECEIVED MESSAGES AS READ
+// ==========================================
 
-    if (snapshot.empty) {
+async function markMessageAsRead(messageId) {
 
-        showState(
-            "💬 لا توجد لديك محادثات حتى الآن.\nابدأ محادثة مع أحد أصدقائك!"
-        );
-
+    if (readRequests.has(messageId)) {
         return;
     }
 
-    showState("جارٍ تحميل المحادثات...");
+    readRequests.add(messageId);
 
     try {
 
-        const conversations = snapshot.docs.map((item) => ({
-            id: item.id,
-            ...item.data()
-        }));
-
-        // ترتيب المحادثات محلياً
-        conversations.sort((a, b) => {
-
-            const timeA = a.lastMessageAt?.toMillis?.() || 0;
-            const timeB = b.lastMessageAt?.toMillis?.() || 0;
-
-            return timeB - timeA;
-
-        });
-
-        const cards = await Promise.all(
-
-            conversations.map(async (conversation) => {
-
-                const participants = conversation.participants || [];
-
-                const friendUid = participants.find(
-                    uid => uid !== currentUser.uid
-                );
-
-                if (!friendUid) {
-                    return null;
-                }
-
-                const friendSnapshot = await getDoc(
-                    doc(db, "users", friendUid)
-                );
-
-                if (!friendSnapshot.exists()) {
-                    return null;
-                }
-
-                const friendData = friendSnapshot.data();
-
-                if (friendData.status !== "active") {
-                    return null;
-                }
-
-                return createConversationCard(
-                    conversation,
-                    friendData
-                );
-
-            })
-
+        const messageRef = doc(
+            db,
+            "conversations",
+            conversationId,
+            "messages",
+            messageId
         );
 
-        if (thisRender !== renderNumber) {
-            return;
-        }
-
-        messagesList.replaceChildren();
-
-        const validCards = cards.filter(Boolean);
-
-        if (validCards.length === 0) {
-
-            showState("لا توجد محادثات متاحة حالياً.");
-
-            return;
-        }
-
-        validCards.forEach(card => {
-            messagesList.appendChild(card);
+        await updateDoc(messageRef, {
+            read: true
         });
 
     } catch (error) {
 
-        console.error("Render Conversations Error:", error);
-
-        if (thisRender !== renderNumber) {
-            return;
-        }
-
-        showState(
-            "تعذر تحميل المحادثات. حاول تحديث الصفحة.",
-            true
-        );
-
+        console.error("Mark message as read error:", error);
     }
 }
 
-// LISTEN TO CONVERSATIONS
-function listenToConversations() {
 
-    stopListener();
+// ==========================================
+// LISTEN TO MESSAGES
+// ==========================================
 
-    showState("جارٍ تحميل المحادثات...");
+function listenToMessages() {
 
-    const conversationsQuery = query(
-        collection(db, "conversations"),
-        where("participants", "array-contains", currentUser.uid)
+    const messagesRef = collection(
+        db,
+        "conversations",
+        conversationId,
+        "messages"
     );
 
-    unsubscribeConversations = onSnapshot(
+    const messagesQuery = query(
+        messagesRef,
+        orderBy("createdAt", "desc"),
+        limit(100)
+    );
 
-        conversationsQuery,
+    unsubscribeMessages = onSnapshot(
+        messagesQuery,
 
         (snapshot) => {
-            renderConversations(snapshot);
+
+            chatMessages.innerHTML = "";
+
+            if (snapshot.empty) {
+
+                const notice = document.createElement("div");
+
+                notice.className = "notice";
+                notice.textContent =
+                    "هذه بداية محادثتكما. أرسل أول رسالة 💙";
+
+                chatMessages.appendChild(notice);
+
+            } else {
+
+                const messages = [...snapshot.docs].reverse();
+
+                messages.forEach((messageDoc) => {
+
+                    const data = messageDoc.data();
+
+                    chatMessages.appendChild(
+                        renderMessage(data)
+                    );
+
+                    if (
+                        data.senderId !== currentUser.uid &&
+                        data.read === false
+                    ) {
+
+                        markMessageAsRead(messageDoc.id);
+                    }
+
+                });
+            }
+
+            scrollToBottom();
         },
 
         (error) => {
 
-            console.error(
-                "Conversations Listener Error:",
-                error
-            );
+            console.error("Messages listener error:", error);
 
-            showState(
-                error.code === "permission-denied"
-                    ? "ليس لديك صلاحية الوصول إلى المحادثات."
-                    : "تعذر الاتصال بالمحادثات. تحقق من الإنترنت.",
-                true
+            showError(
+                "تعذر تحميل الرسائل. تحقق من اتصال الإنترنت وصلاحيات المحادثة."
             );
-
         }
-
     );
-
 }
 
-// AUTHENTICATION
-onAuthStateChanged(auth, (user) => {
 
-    currentUser = user;
+// ==========================================
+// SEND MESSAGE
+// ==========================================
+
+chatForm.addEventListener("submit", async (event) => {
+
+    event.preventDefault();
+
+    if (!currentUser || !conversationId || sendingMessage) {
+        return;
+    }
+
+    const text = messageInput.value.trim();
+
+    if (!text) {
+        return;
+    }
+
+    if (text.length > 2000) {
+
+        showError("الرسالة لا يمكن أن تتجاوز 2000 حرف.");
+
+        return;
+    }
+
+    sendingMessage = true;
+
+    sendButton.disabled = true;
+
+    try {
+
+        const conversationRef = doc(
+            db,
+            "conversations",
+            conversationId
+        );
+
+        const messageRef = doc(
+            collection(
+                db,
+                "conversations",
+                conversationId,
+                "messages"
+            )
+        );
+
+        const batch = writeBatch(db);
+
+        // Create message
+
+        batch.set(messageRef, {
+
+            senderId: currentUser.uid,
+
+            text: text,
+
+            createdAt: serverTimestamp(),
+
+            read: false
+
+        });
+
+        // Update conversation last message
+
+        batch.update(conversationRef, {
+
+            lastMessage: text,
+
+            lastMessageAt: serverTimestamp(),
+
+            lastSenderId: currentUser.uid
+
+        });
+
+        await batch.commit();
+
+        messageInput.value = "";
+
+        chatError.style.display = "none";
+
+        messageInput.focus();
+
+    } catch (error) {
+
+        console.error("Send message error:", error);
+
+        showError(
+            "تعذر إرسال الرسالة. تأكد من أنكما ما زلتما صديقين وحاول مجدداً."
+        );
+
+    } finally {
+
+        sendingMessage = false;
+
+        sendButton.disabled = false;
+    }
+
+});
+
+
+// ==========================================
+// INITIALIZE CHAT
+// ==========================================
+
+async function initializeChat() {
+
+    try {
+
+        if (!conversationId) {
+
+            throw new Error("رابط المحادثة غير صحيح.");
+        }
+
+        const parts = conversationId.split("_");
+
+        if (parts.length !== 2) {
+
+            throw new Error("معرّف المحادثة غير صالح.");
+        }
+
+        const sortedParts = [...parts].sort();
+
+        if (sortedParts.join("_") !== conversationId) {
+
+            throw new Error("ترتيب معرّف المحادثة غير صحيح.");
+        }
+
+        if (!parts.includes(currentUser.uid)) {
+
+            throw new Error("ليس لديك صلاحية الدخول إلى هذه المحادثة.");
+        }
+
+        friendUid = parts.find(
+            uid => uid !== currentUser.uid
+        );
+
+        if (!friendUid) {
+
+            throw new Error("تعذر تحديد الطرف الآخر في المحادثة.");
+        }
+
+        // Get conversation
+
+        const conversationRef = doc(
+            db,
+            "conversations",
+            conversationId
+        );
+
+        const conversationSnapshot = await getDoc(conversationRef);
+
+        if (!conversationSnapshot.exists()) {
+
+            throw new Error("هذه المحادثة غير موجودة.");
+        }
+
+        const conversation = conversationSnapshot.data();
+
+        if (
+            !Array.isArray(conversation.participants) ||
+            !conversation.participants.includes(currentUser.uid) ||
+            !conversation.participants.includes(friendUid)
+        ) {
+
+            throw new Error("ليس لديك صلاحية الوصول إلى هذه المحادثة.");
+        }
+
+        // Load friend
+
+        await loadFriendInfo();
+
+        // Listen to messages
+
+        listenToMessages();
+
+        sendButton.disabled = false;
+
+        hideLoading();
+
+    } catch (error) {
+
+        console.error("Initialize chat error:", error);
+
+        hideLoading();
+
+        showError(
+            error.message || "حدث خطأ أثناء فتح المحادثة."
+        );
+    }
+}
+
+
+// ==========================================
+// AUTH STATE
+// ==========================================
+
+onAuthStateChanged(auth, async (user) => {
 
     if (!user) {
-
-        stopListener();
 
         window.location.href = "login.html";
 
         return;
     }
 
-    listenToConversations();
+    currentUser = user;
 
+    await initializeChat();
 });
 
+
+// ==========================================
 // CLEANUP
-window.addEventListener("pagehide", stopListener);
+// ==========================================
+
+window.addEventListener("beforeunload", () => {
+
+    if (unsubscribeMessages) {
+
+        unsubscribeMessages();
+    }
+});
