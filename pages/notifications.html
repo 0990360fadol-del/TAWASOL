@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1769e0">
+
+    <title>الإشعارات | تواصل</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fb;
+            font-family: Arial, sans-serif;
+        }
+
+        .notifications-container {
+            max-width: 750px;
+            margin: 25px auto;
+            padding: 15px;
+        }
+
+        .notifications-header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+        }
+
+        .notifications-header h2 {
+            margin: 0 0 8px;
+            color: #1769e0;
+        }
+
+        .notifications-count {
+            color: #788596;
+            font-size: 13px;
+        }
+
+        .notifications-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e8edf4;
+        }
+
+        .notification-item.unread {
+            background: #eaf2ff;
+            border-right: 4px solid #1769e0;
+        }
+
+        .notification-icon {
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eaf2ff;
+            font-size: 21px;
+        }
+
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .notification-text {
+            font-size: 14px;
+            color: #263238;
+            line-height: 1.6;
+        }
+
+        .notification-time {
+            display: block;
+            color: #8793a2;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .notification-action {
+            display: inline-block;
+            margin-top: 7px;
+            color: #1769e0;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .notification-empty {
+            background: white;
+            border-radius: 12px;
+            padding: 35px 15px;
+            text-align: center;
+            color: #788596;
+        }
+
+        .notification-loading {
+            text-align: center;
+            padding: 25px;
+            color: #788596;
+        }
+
+        .notification-error {
+            color: #c62828;
+        }
+
+        @media (max-width: 600px) {
+            .notifications-container {
+                margin: 10px auto;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="notifications-container">
+
+        <header class="notifications-header">
+
+            <h2>🔔 الإشعارات</h2>
+
+            <div id="notificationsCount"
+                 class="notifications-count">
+                جارٍ تحميل الإشعارات...
+            </div>
+
+        </header>
+
+        <section id="notificationsList"
+                 class="notifications-list">
+
+            <div class="notification-loading">
+                جارٍ تحميل الإشعارات...
+            </div>
+
+        </section>
+
+    </main>
+
+    <script type="module"
+            src="../js/notifications.js"></script>
+
+</body>
+</html>
