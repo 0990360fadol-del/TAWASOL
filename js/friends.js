@@ -1,6 +1,7 @@
 // ==========================================
 // TAWASOL | Friends Page
-// Version 1.1
+// Version 1.2
+// Friends + Private Messaging
 // ==========================================
 
 import { auth, db } from "./firebase.js";
@@ -16,7 +17,10 @@ import {
     onSnapshot,
     doc,
     getDoc,
-    deleteDoc
+    getDocs,
+    setDoc,
+    deleteDoc,
+    serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 // ELEMENTS
@@ -62,7 +66,109 @@ function stopListeners() {
     }
 }
 
+// ==========================================
+// FIND OR CREATE PRIVATE CONVERSATION
+// ==========================================
+
+async function findConversation(friendUid) {
+    const conversationsQuery = query(
+        collection(db, "conversations"),
+        where(
+            "participants",
+            "array-contains",
+            currentUser.uid
+        )
+    );
+
+    const snapshot = await getDocs(conversationsQuery);
+
+    const existingConversation = snapshot.docs.find((item) => {
+        const participants = item.data().participants || [];
+
+        return participants.includes(friendUid);
+    });
+
+    return existingConversation
+        ? existingConversation.id
+        : null;
+}
+
+async function openConversation(friendUid, button) {
+    if (!currentUser || button.disabled) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "جارٍ فتح المحادثة...";
+
+    try {
+        // Search for an existing conversation
+        let conversationId = await findConversation(friendUid);
+
+        // Create a new conversation if necessary
+        if (!conversationId) {
+            const participants = [
+                currentUser.uid,
+                friendUid
+            ].sort();
+
+            conversationId =
+                participants[0] + "_" + participants[1];
+
+            const conversationRef = doc(
+                db,
+                "conversations",
+                conversationId
+            );
+
+            try {
+                await setDoc(conversationRef, {
+                    participants: participants,
+                    createdAt: serverTimestamp(),
+                    lastMessage: "",
+                    lastMessageAt: serverTimestamp(),
+                    lastSenderId: ""
+                });
+
+            } catch (createError) {
+                // Another request may have created it simultaneously
+                console.warn(
+                    "Conversation creation attempt:",
+                    createError
+                );
+
+                const existingId = await findConversation(friendUid);
+
+                if (!existingId) {
+                    throw createError;
+                }
+
+                conversationId = existingId;
+            }
+        }
+
+        // Open chat page
+        window.location.href =
+            "chat.html?id=" + encodeURIComponent(conversationId);
+
+    } catch (error) {
+        console.error("Open Conversation Error:", error);
+
+        alert(
+            error.code === "permission-denied"
+                ? "تعذر فتح المحادثة. تأكد من أن الصداقة ما زالت قائمة."
+                : "حدث خطأ أثناء فتح المحادثة. حاول مرة أخرى."
+        );
+
+        button.disabled = false;
+        button.textContent = "💬 إرسال رسالة";
+    }
+}
+
+// ==========================================
 // FRIEND CARD
+// ==========================================
+
 function createFriendCard(uid, data, requestRef) {
     const card = document.createElement("article");
     card.className = "friend-card";
@@ -104,7 +210,18 @@ function createFriendCard(uid, data, requestRef) {
     profileLink.className = "friend-profile-link";
     profileLink.href =
         "user-profile.html?uid=" + encodeURIComponent(uid);
+
     profileLink.textContent = "عرض الملف الشخصي";
+
+    // Send message button
+    const messageButton = document.createElement("button");
+    messageButton.type = "button";
+    messageButton.className = "friend-message";
+    messageButton.textContent = "💬 إرسال رسالة";
+
+    messageButton.addEventListener("click", () => {
+        openConversation(uid, messageButton);
+    });
 
     // Remove friendship
     const removeButton = document.createElement("button");
@@ -122,6 +239,7 @@ function createFriendCard(uid, data, requestRef) {
 
         try {
             await deleteDoc(requestRef);
+
         } catch (error) {
             console.error("Remove Friend Error:", error);
 
@@ -136,14 +254,22 @@ function createFriendCard(uid, data, requestRef) {
         }
     });
 
-    actions.append(profileLink, removeButton);
+    actions.append(
+        profileLink,
+        messageButton,
+        removeButton
+    );
+
     info.append(name, username, actions);
     card.append(avatar, info);
 
     return card;
 }
 
+// ==========================================
 // RENDER FRIENDS
+// ==========================================
+
 async function renderFriends() {
     if (!sentLoaded || !receivedLoaded) {
         return;
@@ -242,7 +368,10 @@ async function renderFriends() {
     }
 }
 
+// ==========================================
 // LISTEN TO FRIENDSHIPS
+// ==========================================
+
 function listenToFriends() {
     stopListeners();
 
@@ -281,7 +410,10 @@ function listenToFriends() {
         },
         (error) => {
             console.error("Sent Friends Listener Error:", error);
-            showMessage("تعذر تحميل الأصدقاء. تحقق من صلاحيات Firestore.", true);
+            showMessage(
+                "تعذر تحميل الأصدقاء. تحقق من صلاحيات Firestore.",
+                true
+            );
         }
     );
 
@@ -298,12 +430,18 @@ function listenToFriends() {
         },
         (error) => {
             console.error("Received Friends Listener Error:", error);
-            showMessage("تعذر تحميل الأصدقاء. تحقق من صلاحيات Firestore.", true);
+            showMessage(
+                "تعذر تحميل الأصدقاء. تحقق من صلاحيات Firestore.",
+                true
+            );
         }
     );
 }
 
+// ==========================================
 // AUTHENTICATION
+// ==========================================
+
 onAuthStateChanged(auth, (user) => {
     currentUser = user;
 
