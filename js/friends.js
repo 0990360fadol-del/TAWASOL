@@ -1,10 +1,11 @@
 // ==========================================
 // TAWASOL | Friends Page
-// Version 1.2
-// Friends + Private Messaging
+// Version 1.3
+// Friends + Private Messaging + Notifications Helpers
 // ==========================================
 
 import { auth, db } from "./firebase.js";
+import { createNotification } from "./notifications.js";
 
 import {
     onAuthStateChanged
@@ -19,6 +20,7 @@ import {
     getDoc,
     getDocs,
     setDoc,
+    updateDoc,
     deleteDoc,
     serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
@@ -37,8 +39,12 @@ let unsubscribeSent = null;
 let unsubscribeReceived = null;
 let renderNumber = 0;
 
+// SIMPLE SESSION USER CACHE (saves Spark reads)
+const userCache = new Map();
+
 // HELPERS
 function showMessage(message, isError = false) {
+    if (!friendsList) return;
     friendsList.replaceChildren();
 
     const box = document.createElement("div");
@@ -66,6 +72,94 @@ function stopListeners() {
     }
 }
 
+async function getUserProfileCached(uid) {
+    if (userCache.has(uid)) {
+        return userCache.get(uid);
+    }
+
+    const snap = await getDoc(doc(db, "users", uid));
+    const data = snap.exists() ? snap.data() : null;
+    userCache.set(uid, data);
+    return data;
+}
+
+// ==========================================
+// FRIEND REQUESTS + NOTIFICATIONS HELPERS
+// ==========================================
+
+export async function sendFriendRequestWithNotification({
+    senderId,
+    senderName = "مستخدم تواصل",
+    receiverId,
+    requestId = null
+}) {
+    if (!senderId || !receiverId || senderId === receiverId) {
+        throw new Error("Invalid friend request participants.");
+    }
+
+    const docId = requestId || `${senderId}_${receiverId}`;
+    const requestRef = doc(db, "friendRequests", docId);
+
+    await setDoc(
+        requestRef,
+        {
+            senderId,
+            receiverId,
+            status: "pending",
+            createdAt: serverTimestamp()
+        },
+        { merge: true }
+    );
+
+    try {
+        await createNotification({
+            recipientId: receiverId,
+            senderId,
+            senderName,
+            type: "friend_request",
+            text: `${senderName} أرسل لك طلب صداقة`,
+            link: "friends.html",
+            entityId: docId
+        });
+    } catch (notifError) {
+        console.warn("Friend request notification failed:", notifError);
+    }
+
+    return docId;
+}
+
+export async function acceptFriendRequestWithNotification({
+    requestId,
+    currentUserId,
+    currentUserName = "مستخدم تواصل",
+    otherUserId
+}) {
+    if (!requestId || !currentUserId || !otherUserId) {
+        throw new Error("Missing parameters for accepting friend request.");
+    }
+
+    const requestRef = doc(db, "friendRequests", requestId);
+
+    await updateDoc(requestRef, {
+        status: "accepted",
+        acceptedAt: serverTimestamp()
+    });
+
+    try {
+        await createNotification({
+            recipientId: otherUserId,
+            senderId: currentUserId,
+            senderName: currentUserName,
+            type: "friend_accepted",
+            text: `${currentUserName} قبل طلب صداقتك`,
+            link: `user-profile.html?uid=${encodeURIComponent(currentUserId)}`,
+            entityId: requestId
+        });
+    } catch (notifError) {
+        console.warn("Friend accepted notification failed:", notifError);
+    }
+}
+
 // ==========================================
 // FIND OR CREATE PRIVATE CONVERSATION
 // ==========================================
@@ -84,7 +178,6 @@ async function findConversation(friendUid) {
 
     const existingConversation = snapshot.docs.find((item) => {
         const participants = item.data().participants || [];
-
         return participants.includes(friendUid);
     });
 
@@ -102,10 +195,8 @@ async function openConversation(friendUid, button) {
     button.textContent = "جارٍ فتح المحادثة...";
 
     try {
-        // Search for an existing conversation
         let conversationId = await findConversation(friendUid);
 
-        // Create a new conversation if necessary
         if (!conversationId) {
             const participants = [
                 currentUser.uid,
@@ -129,28 +220,22 @@ async function openConversation(friendUid, button) {
                     lastMessageAt: serverTimestamp(),
                     lastSenderId: ""
                 });
-
             } catch (createError) {
-                // Another request may have created it simultaneously
                 console.warn(
                     "Conversation creation attempt:",
                     createError
                 );
 
                 const existingId = await findConversation(friendUid);
-
                 if (!existingId) {
                     throw createError;
                 }
-
                 conversationId = existingId;
             }
         }
 
-        // Open chat page
         window.location.href =
             "chat.html?id=" + encodeURIComponent(conversationId);
-
     } catch (error) {
         console.error("Open Conversation Error:", error);
 
@@ -205,15 +290,12 @@ function createFriendCard(uid, data, requestRef) {
     const actions = document.createElement("div");
     actions.className = "friend-actions";
 
-    // Profile link
     const profileLink = document.createElement("a");
     profileLink.className = "friend-profile-link";
     profileLink.href =
         "user-profile.html?uid=" + encodeURIComponent(uid);
-
     profileLink.textContent = "عرض الملف الشخصي";
 
-    // Send message button
     const messageButton = document.createElement("button");
     messageButton.type = "button";
     messageButton.className = "friend-message";
@@ -223,7 +305,6 @@ function createFriendCard(uid, data, requestRef) {
         openConversation(uid, messageButton);
     });
 
-    // Remove friendship
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "friend-remove";
@@ -239,7 +320,7 @@ function createFriendCard(uid, data, requestRef) {
 
         try {
             await deleteDoc(requestRef);
-
+            userCache.delete(uid);
         } catch (error) {
             console.error("Remove Friend Error:", error);
 
@@ -271,9 +352,8 @@ function createFriendCard(uid, data, requestRef) {
 // ==========================================
 
 async function renderFriends() {
-    if (!sentLoaded || !receivedLoaded) {
-        return;
-    }
+    if (!friendsList || !friendsCount) return;
+    if (!sentLoaded || !receivedLoaded) return;
 
     const thisRender = ++renderNumber;
     const friendsMap = new Map();
@@ -309,17 +389,9 @@ async function renderFriends() {
     try {
         const friendCards = await Promise.all(
             friends.map(async (friend) => {
-                const userSnapshot = await getDoc(
-                    doc(db, "users", friend.uid)
-                );
+                const userData = await getUserProfileCached(friend.uid);
 
-                if (!userSnapshot.exists()) {
-                    return null;
-                }
-
-                const userData = userSnapshot.data();
-
-                if (userData.status !== "active") {
+                if (!userData || userData.status !== "active") {
                     return null;
                 }
 
@@ -331,9 +403,7 @@ async function renderFriends() {
             })
         );
 
-        if (thisRender !== renderNumber) {
-            return;
-        }
+        if (thisRender !== renderNumber) return;
 
         friendsList.replaceChildren();
 
@@ -351,13 +421,10 @@ async function renderFriends() {
 
         friendsCount.textContent =
             "👥 عدد الأصدقاء: " + validCards.length;
-
     } catch (error) {
         console.error("Render Friends Error:", error);
 
-        if (thisRender !== renderNumber) {
-            return;
-        }
+        if (thisRender !== renderNumber) return;
 
         showMessage(
             error.code === "permission-denied"
@@ -373,6 +440,8 @@ async function renderFriends() {
 // ==========================================
 
 function listenToFriends() {
+    if (!friendsList || !friendsCount) return;
+
     stopListeners();
 
     sentLoaded = false;
@@ -447,7 +516,9 @@ onAuthStateChanged(auth, (user) => {
 
     if (!user) {
         stopListeners();
-        window.location.href = "login.html";
+        if (friendsList) {
+            window.location.href = "login.html";
+        }
         return;
     }
 
@@ -455,3 +526,4 @@ onAuthStateChanged(auth, (user) => {
 });
 
 window.addEventListener("pagehide", stopListeners);
+ 
