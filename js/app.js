@@ -1,9 +1,13 @@
 // ==========================================
 // TAWASOL | Posts, Likes & Comments
-// Version 2.0
+// Version 2.1
 // ==========================================
 
 import { auth, db } from "./firebase.js";
+import {
+    createNotification,
+    subscribeUnreadNotificationsCount
+} from "./notifications.js";
 
 import {
     onAuthStateChanged,
@@ -39,6 +43,7 @@ const composerAvatar = document.getElementById("composerAvatar");
 const characterCount = document.getElementById("characterCount");
 
 const bottomCreatePost = document.getElementById("bottomCreatePost");
+const navNotificationsBadge = document.getElementById("navNotificationsBadge");
 
 // ==========================================
 // GLOBAL STATE
@@ -47,6 +52,7 @@ const bottomCreatePost = document.getElementById("bottomCreatePost");
 let currentUser = null;
 let currentUserData = null;
 let unsubscribePosts = null;
+let unsubscribeBadge = null;
 
 let postListeners = new Map();
 
@@ -55,7 +61,6 @@ let postListeners = new Map();
 // ==========================================
 
 function addInteractionStyles() {
-
     if (document.getElementById("tawasolInteractionStyles")) {
         return;
     }
@@ -225,7 +230,6 @@ function addInteractionStyles() {
 // ==========================================
 
 function showFeedMessage(message, type = "error") {
-
     if (!feedMessage) return;
 
     feedMessage.textContent = message;
@@ -233,7 +237,6 @@ function showFeedMessage(message, type = "error") {
 }
 
 function clearFeedMessage() {
-
     if (!feedMessage) return;
 
     feedMessage.textContent = "";
@@ -245,19 +248,15 @@ function clearFeedMessage() {
 // ==========================================
 
 function getInitial(name) {
-
     return (name || "ت").trim().charAt(0).toUpperCase();
 }
 
 function createAvatar(photoURL, name) {
-
     const avatar = document.createElement("div");
     avatar.className = "post-avatar";
 
     if (photoURL) {
-
         const image = document.createElement("img");
-
         image.src = photoURL;
         image.alt = name || "صورة المستخدم";
 
@@ -268,9 +267,7 @@ function createAvatar(photoURL, name) {
         };
 
         avatar.appendChild(image);
-
     } else {
-
         avatar.textContent = getInitial(name);
     }
 
@@ -278,15 +275,12 @@ function createAvatar(photoURL, name) {
 }
 
 function updateComposerAvatar(photoURL, name) {
-
     if (!composerAvatar) return;
 
     composerAvatar.replaceChildren();
 
     if (photoURL) {
-
         const image = document.createElement("img");
-
         image.src = photoURL;
         image.alt = "صورتي الشخصية";
 
@@ -297,9 +291,7 @@ function updateComposerAvatar(photoURL, name) {
         };
 
         composerAvatar.appendChild(image);
-
     } else {
-
         composerAvatar.textContent = getInitial(name);
     }
 }
@@ -309,20 +301,16 @@ function updateComposerAvatar(photoURL, name) {
 // ==========================================
 
 function formatPostDate(timestamp) {
-
     if (!timestamp || typeof timestamp.toDate !== "function") {
         return "الآن";
     }
 
     try {
-
         return new Intl.DateTimeFormat("ar", {
             dateStyle: "medium",
             timeStyle: "short"
         }).format(timestamp.toDate());
-
     } catch (error) {
-
         return "الآن";
     }
 }
@@ -332,16 +320,21 @@ function formatPostDate(timestamp) {
 // ==========================================
 
 function cleanupPostListeners() {
-
     postListeners.forEach((unsubscribe) => {
-
         if (typeof unsubscribe === "function") {
             unsubscribe();
         }
-
     });
 
     postListeners.clear();
+}
+
+function getActorName() {
+    return (
+        currentUserData?.name ||
+        currentUser?.displayName ||
+        "مستخدم تواصل"
+    );
 }
 
 // ==========================================
@@ -349,7 +342,6 @@ function cleanupPostListeners() {
 // ==========================================
 
 function setupLikes(postId, data, statsElement, likeButton) {
-
     const likesRef = collection(
         db,
         "posts",
@@ -370,17 +362,11 @@ function setupLikes(postId, data, statsElement, likeButton) {
 
     const unsubscribeCount = onSnapshot(
         likesRef,
-
         (snapshot) => {
-
             totalLikes = snapshot.size;
-
-            statsElement.textContent =
-                "❤️ " + totalLikes + " إعجاب";
-
+            statsElement.textContent = "❤️ " + totalLikes + " إعجاب";
             updateButton();
         },
-
         (error) => {
             console.error("Likes Count Error:", error);
         }
@@ -388,27 +374,18 @@ function setupLikes(postId, data, statsElement, likeButton) {
 
     const unsubscribeMyLike = onSnapshot(
         myLikeRef,
-
         (snapshot) => {
-
             hasLiked = snapshot.exists();
-
             updateButton();
         },
-
         (error) => {
             console.error("My Like Error:", error);
         }
     );
 
     function updateButton() {
-
         likeButton.classList.toggle("liked", hasLiked);
-
-        likeButton.textContent = hasLiked
-            ? "❤️ أعجبني"
-            : "🤍 إعجاب";
-
+        likeButton.textContent = hasLiked ? "❤️ أعجبني" : "🤍 إعجاب";
         likeButton.setAttribute(
             "aria-pressed",
             hasLiked ? "true" : "false"
@@ -416,35 +393,38 @@ function setupLikes(postId, data, statsElement, likeButton) {
     }
 
     likeButton.addEventListener("click", async () => {
-
         likeButton.disabled = true;
 
         try {
-
             if (hasLiked) {
-
                 await deleteDoc(myLikeRef);
-
             } else {
-
                 await setDoc(myLikeRef, {
-
                     uid: currentUser.uid,
                     createdAt: serverTimestamp()
-
                 });
+
+                if (data.uid && data.uid !== currentUser.uid) {
+                    const actorName = getActorName();
+                    try {
+                        await createNotification({
+                            recipientId: data.uid,
+                            senderId: currentUser.uid,
+                            senderName: actorName,
+                            type: "like",
+                            text: `${actorName} أبدى إعجابه بمنشورك`,
+                            link: "../index.html",
+                            entityId: postId
+                        });
+                    } catch (notifError) {
+                        console.warn("Like notification failed:", notifError);
+                    }
+                }
             }
-
         } catch (error) {
-
             console.error("Like Error:", error);
-
-            showFeedMessage(
-                "تعذر تحديث الإعجاب. حاول مرة أخرى."
-            );
-
+            showFeedMessage("تعذر تحديث الإعجاب. حاول مرة أخرى.");
         } finally {
-
             likeButton.disabled = false;
         }
     });
@@ -460,7 +440,6 @@ function setupLikes(postId, data, statsElement, likeButton) {
 // ==========================================
 
 function createCommentItem(commentId, data, postId, postOwnerUid) {
-
     const item = document.createElement("div");
     item.className = "comment-item";
 
@@ -468,9 +447,7 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
     avatar.className = "comment-avatar";
 
     if (data.photoURL) {
-
         const image = document.createElement("img");
-
         image.src = data.photoURL;
         image.alt = data.name || "المستخدم";
 
@@ -479,9 +456,7 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
         };
 
         avatar.appendChild(image);
-
     } else {
-
         avatar.textContent = getInitial(data.name);
     }
 
@@ -497,7 +472,6 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
     text.textContent = data.text || "";
 
     bubble.append(name, text);
-
     item.append(avatar, bubble);
 
     const canDelete =
@@ -505,15 +479,12 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
         currentUser.uid === postOwnerUid;
 
     if (canDelete) {
-
         const deleteButton = document.createElement("button");
-
         deleteButton.type = "button";
         deleteButton.className = "comment-delete";
         deleteButton.textContent = "حذف";
 
         deleteButton.addEventListener("click", async () => {
-
             if (!confirm("هل تريد حذف هذا التعليق؟")) {
                 return;
             }
@@ -521,7 +492,6 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
             deleteButton.disabled = true;
 
             try {
-
                 await deleteDoc(
                     doc(
                         db,
@@ -531,15 +501,9 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
                         commentId
                     )
                 );
-
             } catch (error) {
-
                 console.error("Delete Comment Error:", error);
-
-                showFeedMessage(
-                    "تعذر حذف التعليق."
-                );
-
+                showFeedMessage("تعذر حذف التعليق.");
                 deleteButton.disabled = false;
             }
         });
@@ -555,7 +519,6 @@ function createCommentItem(commentId, data, postId, postOwnerUid) {
 // ==========================================
 
 function setupComments(postId, postData, commentsList, commentForm) {
-
     const commentsRef = collection(
         db,
         "posts",
@@ -571,24 +534,18 @@ function setupComments(postId, postData, commentsList, commentForm) {
 
     const unsubscribeComments = onSnapshot(
         commentsQuery,
-
         (snapshot) => {
-
             commentsList.replaceChildren();
 
             if (snapshot.empty) {
-
                 const empty = document.createElement("div");
-
                 empty.className = "comment-empty";
                 empty.textContent = "لا توجد تعليقات بعد.";
-
                 commentsList.appendChild(empty);
                 return;
             }
 
             snapshot.forEach((commentDocument) => {
-
                 const item = createCommentItem(
                     commentDocument.id,
                     commentDocument.data(),
@@ -599,18 +556,13 @@ function setupComments(postId, postData, commentsList, commentForm) {
                 commentsList.appendChild(item);
             });
         },
-
         (error) => {
-
             console.error("Comments Loading Error:", error);
-
-            commentsList.textContent =
-                "تعذر تحميل التعليقات.";
+            commentsList.textContent = "تعذر تحميل التعليقات.";
         }
     );
 
     commentForm.addEventListener("submit", async (event) => {
-
         event.preventDefault();
 
         const input = commentForm.querySelector(".comment-input");
@@ -621,11 +573,7 @@ function setupComments(postId, postData, commentsList, commentForm) {
         if (!text) return;
 
         if (text.length > 1000) {
-
-            showFeedMessage(
-                "التعليق يجب ألا يتجاوز 1000 حرف."
-            );
-
+            showFeedMessage("التعليق يجب ألا يتجاوز 1000 حرف.");
             return;
         }
 
@@ -633,42 +581,43 @@ function setupComments(postId, postData, commentsList, commentForm) {
         button.textContent = "جارٍ الإرسال...";
 
         try {
+            const actorName = getActorName();
 
             await addDoc(commentsRef, {
-
                 uid: currentUser.uid,
-
-                name:
-                    currentUserData.name ||
-                    currentUser.displayName ||
-                    "مستخدم تواصل",
-
-                username:
-                    currentUserData.username || "",
-
-                photoURL:
-                    currentUserData.photoURL || "",
-
+                name: actorName,
+                username: currentUserData.username || "",
+                photoURL: currentUserData.photoURL || "",
                 text: text,
-
                 createdAt: serverTimestamp()
-
             });
 
+            if (postData.uid && postData.uid !== currentUser.uid) {
+                const snippet = text.length > 60 ? text.slice(0, 60) + "..." : text;
+                try {
+                    await createNotification({
+                        recipientId: postData.uid,
+                        senderId: currentUser.uid,
+                        senderName: actorName,
+                        type: "comment",
+                        text: `${actorName} علّق على منشورك: "${snippet}"`,
+                        link: "../index.html",
+                        entityId: postId
+                    });
+                } catch (notifError) {
+                    console.warn("Comment notification failed:", notifError);
+                }
+            }
+
             input.value = "";
-
         } catch (error) {
-
             console.error("Add Comment Error:", error);
-
             showFeedMessage(
                 error.code === "permission-denied"
                     ? "تم رفض إضافة التعليق. تحقق من قواعد Firestore."
                     : "تعذر إضافة التعليق. حاول مرة أخرى."
             );
-
         } finally {
-
             button.disabled = false;
             button.textContent = "إرسال";
         }
@@ -682,11 +631,9 @@ function setupComments(postId, postData, commentsList, commentForm) {
 // ==========================================
 
 function createPostCard(postId, data) {
-
     const article = document.createElement("article");
     article.className = "post";
 
-    // Header
     const header = document.createElement("div");
     header.className = "post-header";
 
@@ -709,21 +656,16 @@ function createPostCard(postId, data) {
     header.append(avatar, userInfo);
     article.appendChild(header);
 
-    // Content
     const content = document.createElement("div");
     content.className = "post-content";
     content.textContent = data.text || "";
-
     article.appendChild(content);
 
-    // Stats
     const stats = document.createElement("div");
     stats.className = "post-stats";
     stats.textContent = "❤️ 0 إعجاب";
-
     article.appendChild(stats);
 
-    // Interaction buttons
     const interactions = document.createElement("div");
     interactions.className = "post-interactions";
 
@@ -740,7 +682,6 @@ function createPostCard(postId, data) {
     interactions.append(likeButton, commentToggle);
     article.appendChild(interactions);
 
-    // Comments section
     const commentsSection = document.createElement("div");
     commentsSection.className = "post-comments";
     commentsSection.hidden = true;
@@ -764,61 +705,38 @@ function createPostCard(postId, data) {
     commentSubmit.textContent = "إرسال";
 
     commentForm.append(commentInput, commentSubmit);
-
     commentsSection.append(commentsList, commentForm);
     article.appendChild(commentsSection);
 
     commentToggle.addEventListener("click", () => {
-
         commentsSection.hidden = !commentsSection.hidden;
-
         if (!commentsSection.hidden) {
             commentInput.focus();
         }
     });
 
-    // Owner actions
     if (currentUser && data.uid === currentUser.uid) {
-
         const ownerActions = document.createElement("div");
         ownerActions.className = "post-owner-actions";
 
         const deleteButton = document.createElement("button");
-
         deleteButton.className = "delete-post-button";
         deleteButton.type = "button";
         deleteButton.textContent = "🗑 حذف المنشور";
 
         deleteButton.addEventListener("click", async () => {
-
-            const confirmed = confirm(
-                "هل أنت متأكد من حذف هذا المنشور؟"
-            );
-
+            const confirmed = confirm("هل أنت متأكد من حذف هذا المنشور؟");
             if (!confirmed) return;
 
             deleteButton.disabled = true;
             deleteButton.textContent = "جارٍ الحذف...";
 
             try {
-
-                await deleteDoc(
-                    doc(db, "posts", postId)
-                );
-
-                showFeedMessage(
-                    "تم حذف المنشور بنجاح.",
-                    "success"
-                );
-
+                await deleteDoc(doc(db, "posts", postId));
+                showFeedMessage("تم حذف المنشور بنجاح.", "success");
             } catch (error) {
-
                 console.error("Delete Post Error:", error);
-
-                showFeedMessage(
-                    "تعذر حذف المنشور. حاول مرة أخرى."
-                );
-
+                showFeedMessage("تعذر حذف المنشور. حاول مرة أخرى.");
                 deleteButton.disabled = false;
                 deleteButton.textContent = "🗑 حذف المنشور";
             }
@@ -828,19 +746,8 @@ function createPostCard(postId, data) {
         article.appendChild(ownerActions);
     }
 
-    const unsubscribeLikes = setupLikes(
-        postId,
-        data,
-        stats,
-        likeButton
-    );
-
-    const unsubscribeComments = setupComments(
-        postId,
-        data,
-        commentsList,
-        commentForm
-    );
+    const unsubscribeLikes = setupLikes(postId, data, stats, likeButton);
+    const unsubscribeComments = setupComments(postId, data, commentsList, commentForm);
 
     postListeners.set(postId, () => {
         unsubscribeLikes();
@@ -855,32 +762,21 @@ function createPostCard(postId, data) {
 // ==========================================
 
 function renderPosts(snapshot) {
-
     if (!postsFeed) return;
 
     cleanupPostListeners();
-
     postsFeed.replaceChildren();
 
     if (snapshot.empty) {
-
         const empty = document.createElement("div");
-
         empty.className = "feed-empty";
-        empty.textContent =
-            "🌍 لا توجد منشورات حتى الآن. كن أول من يشارك فكرة مع العالم!";
-
+        empty.textContent = "🌍 لا توجد منشورات حتى الآن. كن أول من يشارك فكرة مع العالم!";
         postsFeed.appendChild(empty);
         return;
     }
 
     snapshot.forEach((postDocument) => {
-
-        const postCard = createPostCard(
-            postDocument.id,
-            postDocument.data()
-        );
-
+        const postCard = createPostCard(postDocument.id, postDocument.data());
         postsFeed.appendChild(postCard);
     });
 }
@@ -890,7 +786,6 @@ function renderPosts(snapshot) {
 // ==========================================
 
 function listenToPosts() {
-
     if (unsubscribePosts) {
         unsubscribePosts();
         unsubscribePosts = null;
@@ -906,15 +801,11 @@ function listenToPosts() {
 
     unsubscribePosts = onSnapshot(
         postsQuery,
-
         (snapshot) => {
             renderPosts(snapshot);
         },
-
         (error) => {
-
             console.error("Posts Loading Error:", error);
-
             postsFeed.textContent =
                 error.code === "permission-denied"
                     ? "ليس لديك إذن لعرض المنشورات."
@@ -928,16 +819,13 @@ function listenToPosts() {
 // ==========================================
 
 async function loadCurrentUser(user) {
-
     try {
-
         currentUser = user;
 
         const userRef = doc(db, "users", user.uid);
         const userSnapshot = await getDoc(userRef);
 
         if (!userSnapshot.exists()) {
-
             await signOut(auth);
             window.location.href = "pages/login.html";
             return;
@@ -946,31 +834,33 @@ async function loadCurrentUser(user) {
         currentUserData = userSnapshot.data();
 
         if (currentUserData.status !== "active") {
-
             await signOut(auth);
             window.location.href = "pages/login.html";
             return;
         }
 
-        const name =
-            currentUserData.name ||
-            user.displayName ||
-            "مستخدم تواصل";
-
-        const photoURL =
-            currentUserData.photoURL || "";
+        const name = getActorName();
+        const photoURL = currentUserData.photoURL || "";
 
         updateComposerAvatar(photoURL, name);
 
+        if (unsubscribeBadge) {
+            unsubscribeBadge();
+            unsubscribeBadge = null;
+        }
+
+        if (navNotificationsBadge) {
+            unsubscribeBadge = subscribeUnreadNotificationsCount(user.uid, (count) => {
+                navNotificationsBadge.textContent = count > 99 ? "99+" : String(count);
+                navNotificationsBadge.hidden = count === 0;
+            });
+        }
+
         listenToPosts();
-
     } catch (error) {
-
         console.error("User Loading Error:", error);
-
         if (postsFeed) {
-            postsFeed.textContent =
-                "تعذر تحميل بيانات حسابك. يرجى تحديث الصفحة.";
+            postsFeed.textContent = "تعذر تحميل بيانات حسابك. يرجى تحديث الصفحة.";
         }
     }
 }
@@ -982,16 +872,16 @@ async function loadCurrentUser(user) {
 addInteractionStyles();
 
 onAuthStateChanged(auth, async (user) => {
-
     if (!user) {
-
         if (unsubscribePosts) {
             unsubscribePosts();
             unsubscribePosts = null;
         }
-
+        if (unsubscribeBadge) {
+            unsubscribeBadge();
+            unsubscribeBadge = null;
+        }
         cleanupPostListeners();
-
         window.location.href = "pages/login.html";
         return;
     }
@@ -1004,11 +894,8 @@ onAuthStateChanged(auth, async (user) => {
 // ==========================================
 
 if (postText && characterCount) {
-
     postText.addEventListener("input", () => {
-
-        characterCount.textContent =
-            postText.value.length + " / 2000";
+        characterCount.textContent = postText.value.length + " / 2000";
     });
 }
 
@@ -1017,92 +904,58 @@ if (postText && characterCount) {
 // ==========================================
 
 if (postForm) {
-
     postForm.addEventListener("submit", async (event) => {
-
         event.preventDefault();
-
         clearFeedMessage();
 
         if (!currentUser || !currentUserData) {
-
-            showFeedMessage(
-                "يرجى الانتظار حتى تحميل بيانات حسابك."
-            );
-
+            showFeedMessage("يرجى الانتظار حتى تحميل بيانات حسابك.");
             return;
         }
 
         const text = postText.value.trim();
 
         if (!text) {
-
-            showFeedMessage(
-                "اكتب شيئاً قبل نشر المنشور."
-            );
-
+            showFeedMessage("اكتب شيئاً قبل نشر المنشور.");
             return;
         }
 
         if (text.length > 2000) {
-
-            showFeedMessage(
-                "المنشور يجب ألا يتجاوز 2000 حرف."
-            );
-
+            showFeedMessage("المنشور يجب ألا يتجاوز 2000 حرف.");
             return;
         }
 
-        const name =
-            currentUserData.name ||
-            currentUser.displayName ||
-            "مستخدم تواصل";
-
-        const username =
-            currentUserData.username || "";
-
-        const photoURL =
-            currentUserData.photoURL || "";
+        const name = getActorName();
+        const username = currentUserData.username || "";
+        const photoURL = currentUserData.photoURL || "";
 
         publishButton.disabled = true;
         publishButton.textContent = "جارٍ النشر...";
 
         try {
-
             await addDoc(collection(db, "posts"), {
-
                 uid: currentUser.uid,
                 name: name,
                 username: username,
                 photoURL: photoURL,
                 text: text,
                 createdAt: serverTimestamp()
-
             });
 
             postText.value = "";
-
             if (characterCount) {
                 characterCount.textContent = "0 / 2000";
             }
 
-            showFeedMessage(
-                "تم نشر منشورك بنجاح! 🌍",
-                "success"
-            );
-
+            showFeedMessage("تم نشر منشورك بنجاح! 🌍", "success");
         } catch (error) {
-
             console.error("Publish Post Error:", error);
-
             showFeedMessage(
                 error.code === "permission-denied"
                     ? "تم رفض النشر. تحقق من قواعد Firestore."
                     : "تعذر نشر المنشور. تحقق من الإنترنت وحاول مجدداً."
             );
-
         } finally {
-
             publishButton.disabled = false;
             publishButton.textContent = "نشر المنشور";
         }
@@ -1114,11 +967,10 @@ if (postForm) {
 // ==========================================
 
 if (bottomCreatePost && postText) {
-
     bottomCreatePost.addEventListener("click", () => {
-
         setTimeout(() => {
             postText.focus();
         }, 100);
     });
 }
+ 
